@@ -11,7 +11,9 @@ and `pyproject.toml`, writes its changelog, and the release workflow (`.github/w
    builder's own platform, never emulated), and pushes it to `ghcr.io/mondarth/sphinx` as `<version>`,
    `<major>.<minor>`, `<major>` and `latest`;
 2. brings `dev` up to date with the release commit;
-3. publishes this documentation to GitHub Pages, at the theme's version.
+3. publishes this documentation to GitHub Pages, at the theme's version. GitHub lists a new artifact a moment after
+   it is uploaded, and Pages' own deployment can fail for a moment, so the job waits until its artifact is listed, and
+   deploys once more after a failure.
 
 Nothing is released unless CI passes in full, the theme in the browsers with it. `pnpm release:dry-run` shows what
 would be released.
@@ -43,9 +45,9 @@ GitHub Pages
   refused before it starts.
 
 The image's visibility
-: The first push creates the package `sphinx` under Mondarth's packages, private. Make it public (the package's
-  settings > Change visibility), and link it to this repository, so that documentation projects pull it without
-  logging in.
+: Nothing to do: the image is labelled with this repository (`org.opencontainers.image.source`), which is public, so
+  its package, `sphinx` under Mondarth's packages, is created public and linked to it, and documentation projects
+  pull it without logging in.
 
 ## Using a release
 
