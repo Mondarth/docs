@@ -37,7 +37,10 @@ The first tag
   ```
 
 GitHub Pages
-: Settings > Pages > Source: **GitHub Actions**.
+: Settings > Pages > Source: **GitHub Actions**. Turning Pages on creates the `github-pages` environment, limited to
+  deployments from the default branch, `dev`: the release deploys from `main`, so add `main` to its deployment
+  branches (Settings > Environments > github-pages > Deployment branches and tags), or the release's Pages job is
+  refused before it starts.
 
 The image's visibility
 : The first push creates the package `sphinx` under Mondarth's packages, private. Make it public (the package's
