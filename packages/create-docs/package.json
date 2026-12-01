@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/create-docs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Adds a documentation set, built with Mondarth's Sphinx theme, to a repository: `pnpm create @mondarth/docs`.",
   "license": "MIT",
   "type": "module",
