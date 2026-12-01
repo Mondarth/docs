@@ -1,9 +1,9 @@
 /**
  * The site's upload keys, made, listed and revoked from its container:
  *
- *   docker compose exec site pnpm keys create emma/extension --title "EMMA browser extension" [--product-title EMMA] [--note …]
- *   docker compose exec site pnpm keys list [emma/extension]
- *   docker compose exec site pnpm keys revoke <prefix>
+ *   docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" [--product-title EMMA] [--note …]
+ *   docker compose exec site node build/keys.js list [emma/extension]
+ *   docker compose exec site node build/keys.js revoke <prefix>
  *
  * A key is shown once, as it is made: it is kept as a hash alone.
  */

@@ -7,7 +7,8 @@ name: Release
 #      from the commits that change it, tags it `<package name>-v<version>`, writes its changelog
 #      and creates its GitHub release.
 #      create-docs, when released, is published to npm too.
-#   3. If the theme was released, the toolchain image is built from the release's tag, for
+#   3. If the site was released, its image is built from the release's tag, for linux/amd64 and linux/arm64, and pushed
+#      to ghcr.io/mondarth/docs-site. If the theme was released, the toolchain image is built from the release's tag, for
 #      linux/amd64 and linux/arm64, and pushed to ghcr.io/mondarth/sphinx.
 #   4. If anything was released, `dev` is brought up to date with the release commits.
 #   5. This repository's documentation is published to GitHub Pages.
@@ -138,6 +139,60 @@ jobs:
             org.opencontainers.image.licenses=MIT
           cache-from: type=gha,scope=toolchain-image
           cache-to: type=gha,scope=toolchain-image,mode=max
+
+  site-image:
+    name: Publish the site's image
+    # A build normally takes a few minutes: one that stalls fails, rather than holding the release for hours.
+    timeout-minutes: 20
+    needs: release
+    if: needs.release.outputs.site-tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.site-tag }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to the GitHub Container Registry
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The full version, its major.minor and major lines, and latest. The tag is `@mondarth/docs-site-v<version>`.
+      - name: Work out the tags
+        id: tags
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/docs-site"
+          version="${TAG##*-v}"
+          major="${version%%.*}"
+          minor="${version%.*}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          {
+            echo 'list<<EOF'
+            echo "${image}:${version}"
+            echo "${image}:${minor}"
+            echo "${image}:${major}"
+            echo "${image}:latest"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ needs.release.outputs.site-tag }}
+      - name: Build and push the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.list }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.description=docs.mondarth.com: Mondarth's documentation, as each set's repository uploads it
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha,scope=site-image
+          cache-to: type=gha,scope=site-image,mode=max
 
   sync-dev:
     name: Bring dev up to date

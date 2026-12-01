@@ -15,6 +15,9 @@ and `pyproject.toml`, writes its changelog, and the release workflow (`.github/w
    it is uploaded, and Pages' own deployment can fail for a moment, so the job waits until its artifact is listed, and
    deploys once more after a failure.
 
+The site, `@mondarth/docs-site`, is not published to a registry either: when it is released, its image is built from
+the release's tag, for `linux/amd64` and `linux/arm64`, and pushed to `ghcr.io/mondarth/docs-site` ({doc}`deploy`).
+
 `@mondarth/create-docs` is published to npm: its release builds it into `dist/` and publishes it with pnpm, through
 npm's trusted publishing, so no token is kept, and npm records where it was built.
 

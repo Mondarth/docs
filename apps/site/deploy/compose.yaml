@@ -1,0 +1,104 @@
+# docs.mondarth.com in production, beside an existing SWAG (linuxserver/swag) container that serves it over HTTPS, and
+# the catalogue's deployment (Mondarth/fvtt-package-catalogue, deploy/), whose accounts say who is reading: the site's
+# server, its database, and the one-shot migration that runs before it starts.
+#
+#   cp .env.example .env    # then set the password, key and addresses it asks for
+#   docker compose up -d
+#
+# The documentation is kept in a folder on the host (DOCS_STORAGE), which the site writes and SWAG serves from too,
+# read-only. The site joins SWAG's network, and the accounts' on a network of the two (mondarth-docs-accounts), which
+# the catalogue's deployment makes, so it is up first. Its database is on a network of its own with no way out. See
+# the site's deployment guide (docs/developer/deploy.md), and swag/ for SWAG's side.
+name: mondarth-docs
+
+x-image: &image ghcr.io/mondarth/docs-site:${DOCS_SITE_TAG:-latest}
+
+x-database-url: &database-url postgres://docs:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/docs
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: docs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: docs
+    volumes:
+      - docsdata:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U docs -d docs']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Brings the schema up to date, then exits. The server waits for it.
+  migrate:
+    image: *image
+    <<: *hardening
+    command: ['node', 'build/migrate.js']
+    # The image's health check asks the server, which only the site runs.
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: *database-url
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [database]
+    restart: 'no'
+
+  site:
+    image: *image
+    <<: *hardening
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database-url
+      SITE_URL: ${SITE_URL:?set SITE_URL in .env}
+      STORAGE_DIR: /srv/docs
+      # The accounts, on the network the two share, with the site's key; and as readers reach them.
+      ACCOUNTS_URL: http://mondarth-accounts:3000
+      ACCOUNTS_KEY: ${ACCOUNTS_KEY:?set ACCOUNTS_KEY in .env}
+      ACCOUNTS_SITE_URL: ${ACCOUNTS_SITE_URL:?set ACCOUNTS_SITE_URL in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: '3000'
+      # An upload is counted by the site itself, which takes up to 200 MB.
+      BODY_SIZE_LIMIT: Infinity
+      # SWAG is the only proxy in front: trust what it says of the reader and their request.
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      ADDRESS_HEADER: x-forwarded-for
+      XFF_DEPTH: '1'
+    volumes:
+      - ${DOCS_STORAGE:?set DOCS_STORAGE in .env}:/srv/docs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      database:
+      # The accounts' internal API.
+      accounts:
+      swag:
+        # The name SWAG's proxy configuration reaches the site by.
+        aliases: [docs-site]
+    # Not published on the host: SWAG reaches it on its network.
+    expose: ['3000']
+
+networks:
+  database:
+    internal: true
+  accounts:
+    external: true
+    name: ${ACCOUNTS_NETWORK:-mondarth-docs-accounts}
+  swag:
+    external: true
+    name: ${SWAG_NETWORK:-swag_default}
+
+volumes:
+  docsdata:

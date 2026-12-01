@@ -52,7 +52,7 @@ A set's versions are kept as revisions, `<product>/<set>/<version>/r<n>/`, a ver
 each a link, switched at once to a new revision, or back to an earlier one. `latest` is the newest version without a
 pre-release part: pre-releases are published, listed and marked, but never `latest`. The site keeps its records (sets,
 versions, revisions, the keys' hashes) in its own PostgreSQL database. An administrator makes a set's upload key with a
-command in the site's container, `pnpm keys create <product>/<set>`, shown once; signed-in owners will make their own.
+command in the site's container, `node build/keys.js create <product>/<set>`, shown once; signed-in owners will make their own.
 
 ## Publishing a version, at any time
 
