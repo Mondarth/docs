@@ -34,3 +34,12 @@ describe('versions', () => {
     expect(latestOf([])).toBeUndefined();
   });
 });
+
+describe("the routes' matchers", () => {
+  it("are the versions' own patterns, which params.ts may not import", async () => {
+    const params = await import('../../src/params.js');
+    const versions = await import('../../src/lib/server/versions.js');
+    expect(params.SLUG.source).toBe(versions.SLUG.source);
+    expect(params.VERSION.source).toBe(versions.VERSION.source);
+  });
+});

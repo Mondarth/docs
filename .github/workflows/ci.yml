@@ -143,11 +143,29 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
+  # docs.mondarth.com as deployed: its nginx locations, in real nginx, in front of the built site and PostgreSQL, the
+  # site answering and stopped (apps/site/tests/nginx).
+  site-nginx:
+    name: Site behind nginx
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the site
+        run: pnpm --filter @mondarth/docs-site build
+        env:
+          DATABASE_URL: postgres://build:build@localhost:5432/build
+          SITE_URL: https://docs.example.org
+          STORAGE_DIR: /srv/docs
+      - name: Test it behind nginx
+        run: pnpm --filter @mondarth/docs-site test:nginx
+
   # The one check a ruleset requires: every job above passed.
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [commits, typecheck, lint, unit, docs, e2e]
+    needs: [commits, typecheck, lint, unit, docs, e2e, site-nginx]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, or was skipped
