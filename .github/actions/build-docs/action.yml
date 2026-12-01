@@ -1,7 +1,7 @@
 name: Build the documentation
 description: >-
   Builds the toolchain image, with the Mondarth theme, and the documentation with it, in Docker, into docs/_build/html.
-  Warnings fail the build (docs/Makefile).
+  Warnings fail the build.
 
 inputs:
   version:
@@ -30,6 +30,6 @@ runs:
       shell: bash
       run: |
         DOCS_UID=$(id -u) DOCS_GID=$(id -g) DOCS_VERSION="${VERSION}" \
-          docker compose -f docs/compose.yaml run --rm --no-deps -T docs make html
+          docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html
       env:
         VERSION: ${{ inputs.version }}

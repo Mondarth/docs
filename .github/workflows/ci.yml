@@ -72,6 +72,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build-docs
+      # The theme's Python, tested in the toolchain image the documentation was just built with.
+      - name: Theme's Python tests
+        run: >-
+          docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
+          python -m unittest -v
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
