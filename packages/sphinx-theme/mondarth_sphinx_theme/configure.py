@@ -18,6 +18,8 @@ SLUG = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 EXTENSIONS = ['myst_parser', 'sphinx.ext.todo', 'sphinxcontrib.mermaid']
 EXCLUDED = ['_build', 'Thumbs.db', '.DS_Store']
 MYST_EXTENSIONS = ['colon_fence', 'deflist', 'substitution']
+# Where a public set's reader signs in: Mondarth's accounts, which every Mondarth site shares.
+SIGN_IN = 'https://accounts.mondarth.com/'
 LEGAL_LINKS = [
     ('Terms', 'https://accounts.mondarth.com/terms'),
     ('Privacy', 'https://accounts.mondarth.com/privacy'),
@@ -72,8 +74,8 @@ def configure(namespace):
 
     It sets the set's title and author; its version, from DOCS_VERSION, which a release build sets (`dev` otherwise);
     MyST, Mermaid and the to-do extension; and the Mondarth theme, its footer linking the set's source, when the
-    manifest names it, and Mondarth's terms and privacy notice. The folders `_templates` and `_static` are used when
-    they exist. To-dos show in internal sets alone. Anything conf.py sets after the call overrides what it set.
+    manifest names it, and Mondarth's terms and privacy notice; and, for a public set, the way to sign in, in the header.
+    The folders `_templates` and `_static` are used when they exist. To-dos show in internal sets alone. Anything conf.py sets after the call overrides what it set.
     """
     folder = Path(namespace.get('__file__', 'conf.py')).resolve().parent
     manifest = read_manifest(folder)
@@ -98,7 +100,13 @@ def configure(namespace):
     namespace['html_theme'] = 'mondarth'
     namespace['html_title'] = title
     links = ([('Source', manifest['source'])] if 'source' in manifest else []) + LEGAL_LINKS
-    namespace['html_theme_options'] = {'footer_links': links, **namespace.get('html_theme_options', {})}
+    # A public set's pages offer the way to sign in, as stored; an internal set's, published elsewhere, none.
+    sign_in = SIGN_IN if manifest['audience'] == 'public' else ''
+    namespace['html_theme_options'] = {
+        'footer_links': links,
+        'sign_in_url': sign_in,
+        **namespace.get('html_theme_options', {}),
+    }
     # What the templates may say of the set: its product, name and audience.
     namespace['html_context'] = {
         'mondarth_docs': {key: manifest[key] for key in ('product', 'set', 'audience')},

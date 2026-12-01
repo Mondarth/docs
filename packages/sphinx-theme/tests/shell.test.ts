@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { JINJA, MARKERS } from '../generate/markers.ts';
+import { JINJA, MARKERS, REGIONS } from '../generate/markers.ts';
 import { stylesOf, toTemplates } from '../generate/shell.ts';
 
 /** The shell as @mondarth/ui renders it with the markers, its classes and Svelte's marks as it writes them. */
-const RENDERED = `<!--[--><div class="shell svelte-a"><a class="skip svelte-a" href="#main">${MARKERS.skip}</a> <header class="frame svelte-a"><a class="brand svelte-b" href="${MARKERS.home}" aria-label="${MARKERS.homeLabel}" data-site="docs"><span class="site svelte-b">${MARKERS.siteName}</span></a> ${MARKERS.headerEnd}</header> <main id="main" class="frame svelte-a" tabindex="-1">${MARKERS.content}</main> <!--[0--><footer class="frame svelte-a"><div class="foot svelte-c"><ul class="links svelte-c"><!--[--><li class="svelte-c"><a href="${MARKERS.linkHref}" class="svelte-c">${MARKERS.linkLabel}</a></li><!--]--></ul> <!--[0--><p class="version svelte-c"><span aria-hidden="true">v${MARKERS.version}</span> <span class="mdr-visually-hidden">${MARKERS.versionLabel}</span></p><!--]--></div></footer><!--]--></div><!--]-->`;
+const RENDERED = `<!--[--><div class="shell svelte-a"><a class="skip svelte-a" href="#main">${MARKERS.skip}</a> <header class="frame svelte-a"><a class="brand svelte-b" href="${MARKERS.home}" aria-label="${MARKERS.homeLabel}" data-site="docs"><span class="site svelte-b">${MARKERS.siteName}</span></a> ${MARKERS.headerEnd} ${MARKERS.accountStart}<!--[!--><a class="sign-in svelte-d" href="${MARKERS.signInHref}">${MARKERS.signInLabel}</a><!--]-->${MARKERS.accountEnd}</header> <main id="main" class="frame svelte-a" tabindex="-1">${MARKERS.content}</main> <!--[0--><footer class="frame svelte-a"><div class="foot svelte-c"><ul class="links svelte-c"><!--[--><li class="svelte-c"><a href="${MARKERS.linkHref}" class="svelte-c">${MARKERS.linkLabel}</a></li><!--]--></ul> <!--[0--><p class="version svelte-c"><span aria-hidden="true">v${MARKERS.version}</span> <span class="mdr-visually-hidden">${MARKERS.versionLabel}</span></p><!--]--></div></footer><!--]--></div><!--]-->`;
 
 describe("the shell's templates", () => {
   it('are cut where the content goes, into what comes before it and after', () => {
@@ -28,9 +28,16 @@ describe("the shell's templates", () => {
     expect(end).toContain(JINJA.versionLabel);
   });
 
-  it("drop Svelte's marks for hydration, which a static page has no use for", () => {
+  it("drop Svelte's marks for hydration, which a static page has no use for, keeping the account's region", () => {
     const { start, end } = toTemplates(RENDERED);
-    expect(start + end).not.toContain('<!--');
+    expect((start + end).match(/<!--[^>]*-->/g)).toEqual([REGIONS.account.start, REGIONS.account.end]);
+  });
+
+  it("hold the way to sign in, where the set has one, between the account's region's comments", () => {
+    const { start } = toTemplates(RENDERED);
+    expect(start).toContain(
+      `${REGIONS.account.start}{%- if theme_sign_in_url %}<a class="sign-in svelte-d" href="${JINJA.signInHref}">${JINJA.signInLabel}</a>{%- endif %}${REGIONS.account.end}`,
+    );
   });
 
   it.each([
@@ -38,6 +45,7 @@ describe("the shell's templates", () => {
     ['the header end', MARKERS.headerEnd],
     ['the site name', MARKERS.siteName],
     ['the content', MARKERS.content],
+    ["the account's region", MARKERS.accountEnd],
   ])('are refused if the rendered shell lacks %s, as when @mondarth/ui changes what it writes', (_, marker) => {
     expect(() => toTemplates(RENDERED.replace(marker, ''))).toThrow(/has no/);
   });
