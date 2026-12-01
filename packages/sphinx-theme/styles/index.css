@@ -1,0 +1,3 @@
+/* The theme's stylesheet: Mondarth's shared theme (and so its design tokens), then the documentation's own. */
+@import '@mondarth/ui/theme.css';
+@import './docs.css';

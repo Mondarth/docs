@@ -16,6 +16,8 @@ export default defineConfig(
       '**/playwright-report/**',
       '**/test-results/**',
       'docs/_build/**',
+      // The Sphinx theme's generated parts, built from its sources (packages/sphinx-theme/generate).
+      'packages/sphinx-theme/mondarth_sphinx_theme/static/**',
     ],
   },
   { languageOptions: { globals: { ...globals.node } } },

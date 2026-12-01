@@ -1,5 +1,9 @@
 packages:
   - apps/*
   - packages/*
+# Mondarth's own packages, released and adopted the same day, as the design tokens and the shared UI are for the theme:
+# the cool-off that guards against a compromised release of someone else's does not hold them back.
+minimumReleaseAgeExclude:
+  - '@mondarth/*'
 allowBuilds:
   esbuild: true

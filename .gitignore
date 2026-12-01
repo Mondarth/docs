@@ -32,3 +32,9 @@ __pycache__/
 .idea/
 .DS_Store
 .eslintcache
+
+# The Sphinx theme's generated parts, built from @mondarth/ui (packages/sphinx-theme/generate)
+packages/sphinx-theme/mondarth_sphinx_theme/shell-start.html
+packages/sphinx-theme/mondarth_sphinx_theme/shell-end.html
+packages/sphinx-theme/mondarth_sphinx_theme/static/mondarth.css
+packages/sphinx-theme/mondarth_sphinx_theme/static/mondarth.js

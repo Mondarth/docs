@@ -6,9 +6,12 @@ name: mondarth-docs-docs
 
 services:
   docs:
+    # The toolchain image, built from this repository's theme (packages/sphinx-theme), as a documentation project pins a
+    # release of it (ghcr.io/mondarth/sphinx).
     build:
-      context: .
-    image: mondarth-docs-docs
+      context: ..
+      dockerfile: packages/sphinx-theme/Dockerfile
+    image: mondarth-sphinx
     # Build as the calling user so the output is not owned by root.
     user: '${DOCS_UID:-1000}:${DOCS_GID:-1000}'
     volumes:

@@ -15,9 +15,15 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 myst_enable_extensions = ['colon_fence', 'deflist', 'substitution']
 myst_heading_anchors = 3
 
-# Furo until the Mondarth theme (packages/sphinx-theme) is ready to take its place.
-html_theme = 'furo'
+html_theme = 'mondarth'
 html_title = project
+html_theme_options = {
+    'footer_links': [
+        ('Source', 'https://github.com/Mondarth/docs'),
+        ('Terms', 'https://accounts.mondarth.com/terms'),
+        ('Privacy', 'https://accounts.mondarth.com/privacy'),
+    ],
+}
 html_static_path = ['_static']
 
 todo_include_todos = True

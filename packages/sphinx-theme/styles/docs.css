@@ -1,0 +1,392 @@
+/*
+ * The documentation, in the Mondarth shell: the contents beside the article, the page's own contents after it on a
+ * wide screen, and what MyST and Sphinx write, in the design tokens alone (`--mdr-*`), light or dark as the reader's
+ * browser prefers.
+ */
+
+/* The header's end: the search, and the contents' toggle, at the far right. */
+.mdr-docs-header-end {
+  display: flex;
+  flex: 1;
+  gap: var(--mdr-space-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.mdr-docs-search input {
+  width: min(16rem, 40vw);
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+  color: var(--mdr-color-text);
+  font: inherit;
+}
+
+.mdr-docs-nav-toggle {
+  display: none;
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+  color: var(--mdr-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mdr-docs-nav-toggle:focus-visible {
+  outline: var(--mdr-border-width-focus) solid var(--mdr-color-focus);
+  outline-offset: 2px;
+}
+
+/* The page: the contents, the article, and the page's own contents. */
+.mdr-docs {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, var(--mdr-layout-content)) minmax(10rem, 14rem);
+  gap: var(--mdr-space-6);
+  justify-content: center;
+  align-items: start;
+}
+
+.mdr-docs-nav,
+.mdr-docs-toc {
+  position: sticky;
+  top: var(--mdr-space-4);
+  max-height: calc(100dvh - 2 * var(--mdr-space-4));
+  overflow-y: auto;
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-title {
+  display: block;
+  margin-bottom: var(--mdr-space-3);
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+  text-decoration: none;
+}
+
+.mdr-docs-nav ul,
+.mdr-docs-toc ul {
+  margin: 0;
+  padding-inline-start: var(--mdr-space-3);
+  list-style: none;
+}
+
+.mdr-docs-nav > ul,
+.mdr-docs-toc > ul {
+  padding-inline-start: 0;
+}
+
+.mdr-docs-nav li,
+.mdr-docs-toc li {
+  margin-block: var(--mdr-space-1);
+}
+
+.mdr-docs-nav a,
+.mdr-docs-toc a {
+  color: var(--mdr-color-text-muted);
+  text-decoration: none;
+}
+
+.mdr-docs-nav a:hover,
+.mdr-docs-toc a:hover {
+  color: var(--mdr-color-accent);
+  text-decoration: underline;
+}
+
+/* The page being read, among the contents. */
+.mdr-docs-nav .current > a {
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+/* A toctree's caption: a label over its pages, not a page. */
+.mdr-docs-nav p.caption {
+  margin: var(--mdr-space-4) 0 var(--mdr-space-1);
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+  font-weight: var(--mdr-font-weight-strong);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* The contents' close button: on a narrow screen alone, where they open over the page. */
+.mdr-docs-nav-close {
+  display: none;
+}
+
+.mdr-docs-toc-heading {
+  margin: 0 0 var(--mdr-space-2);
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+/* The article. */
+.mdr-docs-body {
+  min-width: 0;
+}
+
+.mdr-docs-body h1 {
+  margin-top: 0;
+  font-size: var(--mdr-font-size-title);
+  line-height: var(--mdr-font-line-height-tight);
+}
+
+.mdr-docs-body h2 {
+  margin-top: var(--mdr-space-6);
+  font-size: var(--mdr-font-size-large);
+}
+
+.mdr-docs-body h3 {
+  margin-top: var(--mdr-space-5);
+  font-size: var(--mdr-font-size-body);
+}
+
+/* Sphinx's link to a heading, shown as the heading is pointed at or focused. */
+.headerlink {
+  margin-inline-start: var(--mdr-space-2);
+  color: var(--mdr-color-text-muted);
+  text-decoration: none;
+  visibility: hidden;
+}
+
+:is(h1, h2, h3, h4, h5, h6, dt, caption, .caption):hover > .headerlink,
+.headerlink:focus-visible {
+  visibility: visible;
+}
+
+/* Code: inline, and in blocks, which scroll sideways rather than widen the page. */
+code,
+pre {
+  font-family: var(--mdr-font-family-mono);
+  font-size: var(--mdr-font-size-small);
+}
+
+:not(pre) > code {
+  padding: 0 var(--mdr-space-1);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-subtle);
+}
+
+/* Code blocks on the surface, bordered: their highlighting's colours keep their contrast on it (WCAG AA), light or dark. */
+.highlight {
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+}
+
+.highlight pre {
+  background: transparent;
+}
+
+pre {
+  margin: 0;
+  padding: var(--mdr-space-3) var(--mdr-space-4);
+  overflow-x: auto;
+  line-height: var(--mdr-font-line-height-body);
+}
+
+div[class*='highlight-'] {
+  margin-block: var(--mdr-space-4);
+}
+
+/* Tables, as @mondarth/ui's Table sets them out, scrolling sideways in their own box. */
+.table-wrapper,
+.mdr-docs-body > section table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+table.docutils {
+  border-collapse: collapse;
+  font-size: var(--mdr-font-size-small);
+}
+
+table.docutils th,
+table.docutils td {
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border-bottom: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* MyST writes each cell's words as a paragraph: no margins, so rows are as tall as their words. */
+table.docutils :is(th, td) > p {
+  margin: 0;
+}
+
+table.docutils thead th {
+  background: var(--mdr-color-subtle);
+}
+
+/* Admonitions, as @mondarth/ui's Notice: a rule along their start in their kind's colour. */
+.admonition {
+  margin-block: var(--mdr-space-4);
+  padding: var(--mdr-space-3) var(--mdr-space-4);
+  border-inline-start: var(--mdr-border-width-rule) solid var(--mdr-color-info);
+  background: var(--mdr-color-subtle);
+}
+
+.admonition > :last-child {
+  margin-bottom: 0;
+}
+
+.admonition-title {
+  margin: 0 0 var(--mdr-space-2);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+.admonition.tip,
+.admonition.hint {
+  border-color: var(--mdr-color-success);
+}
+
+.admonition.important,
+.admonition.attention,
+.admonition.warning,
+.admonition.caution {
+  border-color: var(--mdr-color-warning);
+}
+
+.admonition.danger,
+.admonition.error {
+  border-color: var(--mdr-color-danger);
+}
+
+/* Definition lists, as MyST writes `deflist`: the term strong, its definition beneath. */
+dl:not(.field-list, .footnote) > dt {
+  margin-top: var(--mdr-space-3);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+dl:not(.field-list, .footnote) > dd {
+  margin-inline-start: var(--mdr-space-5);
+}
+
+/* Figures, images and diagrams: no wider than the article. */
+img,
+svg,
+.mermaid {
+  max-width: 100%;
+  height: auto;
+}
+
+figure,
+.figure {
+  margin-inline: 0;
+}
+
+figcaption,
+.caption {
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+}
+
+blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--mdr-space-4);
+  border-inline-start: var(--mdr-border-width-rule) solid var(--mdr-color-border);
+  color: var(--mdr-color-text-muted);
+}
+
+hr {
+  border: 0;
+  border-top: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+/* The previous and next pages, at the article's foot. */
+.mdr-docs-pager {
+  display: flex;
+  gap: var(--mdr-space-4);
+  justify-content: space-between;
+  margin-top: var(--mdr-space-7);
+  padding-top: var(--mdr-space-4);
+  border-top: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+.mdr-docs-pager a {
+  display: grid;
+  text-decoration: none;
+}
+
+.mdr-docs-pager span {
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-next {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* Search results, as Sphinx's search writes them. */
+#search-results ul.search {
+  padding: 0;
+  list-style: none;
+}
+
+#search-results ul.search li {
+  padding-block: var(--mdr-space-3);
+  border-bottom: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+/* What only Sphinx's search page shows: hidden elsewhere. */
+.highlighted {
+  background: var(--mdr-color-subtle);
+  outline: var(--mdr-border-width-thin) solid var(--mdr-color-warning);
+}
+
+/* Narrower: the page's own contents go, and then the contents open from the header's toggle, over the page. */
+@media (width < 72rem) {
+  .mdr-docs {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  }
+
+  .mdr-docs-toc {
+    display: none;
+  }
+}
+
+@media (width < 52rem) {
+  .mdr-docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mdr-docs-nav-toggle {
+    display: inline-block;
+  }
+
+  .mdr-docs-search input {
+    width: min(12rem, 36vw);
+  }
+
+  .mdr-docs-nav {
+    display: none;
+  }
+
+  .mdr-docs-nav-open .mdr-docs-nav-close {
+    display: block;
+    margin-bottom: var(--mdr-space-4);
+    margin-inline-start: auto;
+    padding: var(--mdr-space-2) var(--mdr-space-3);
+    border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+    border-radius: var(--mdr-radius-small);
+    background: var(--mdr-color-surface);
+    color: var(--mdr-color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mdr-docs-nav.mdr-docs-nav-open {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    display: block;
+    width: min(20rem, 85vw);
+    max-height: none;
+    padding: var(--mdr-space-5) var(--mdr-space-4);
+    border-inline-end: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+    background: var(--mdr-color-background);
+  }
+}

@@ -12,7 +12,8 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
 - **docs.mondarth.com**: each public documentation set by product, set and version (`/emma/extension/latest/`). A
   repository may hold several sets, internal ones published to its GitHub Pages instead.
 
-These are being built in turn; see the [documentation](docs/index.md) for where they stand.
+The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
+site follow. See the [documentation](docs/index.md).
 
 ## Developing
 
