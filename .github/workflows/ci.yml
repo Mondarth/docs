@@ -85,6 +85,8 @@ jobs:
           pnpm --filter @mondarth/create-docs build
           sample="${RUNNER_TEMP}/sample"
           mkdir -p "${sample}" && cd "${sample}"
+          # A repository, as actionlint finds workflows only in one.
+          git init -q
           echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
           node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
             --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
