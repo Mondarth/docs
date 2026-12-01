@@ -1,0 +1,8 @@
+## [@mondarth/docs-site-v0.1.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.0.0...@mondarth/docs-site-v0.1.0) (2026-12-01)
+
+### Features
+
+* **docs-site:** serve a set's pages, with notes on their version ([67fe7d0](https://github.com/Mondarth/docs/commit/67fe7d086aeaffc013fe9b7669037e55ee175f1b))
+* **docs-site:** ship the site as an image, with its deployment ([82e7002](https://github.com/Mondarth/docs/commit/82e7002cab32d0dea81be47bdf0110db13ecb55f))
+* **docs-site:** show readers their account, and the front pages ([c548ed3](https://github.com/Mondarth/docs/commit/c548ed33ebad69ca37e5d796f5908ae7cc4c46f3))
+* **docs-site:** take uploads of a set's versions, as revisions ([6a50e5b](https://github.com/Mondarth/docs/commit/6a50e5b2c6b2ca5cff13f3c94cc98e98459ec9f9))
