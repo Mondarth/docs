@@ -1,10 +1,34 @@
 # The theme
 
-`packages/sphinx-theme` is Mondarth's Sphinx theme, `mondarth`, and the toolchain image it is installed in. A
-documentation project uses it by name, in its `conf.py`:
+`packages/sphinx-theme` is Mondarth's Sphinx theme, `mondarth`, and the toolchain image it is installed in.
+
+## A set's configuration
+
+A documentation set's `conf.py` is the theme's configuration, from the set's manifest, `mondarth-docs.json`, beside
+it ({doc}`design`):
 
 ```python
-html_theme = 'mondarth'
+from mondarth_sphinx_theme import configure
+
+configure(globals())
+```
+
+`configure` checks the manifest, saying each field it cannot use, and sets what every set shares:
+
+| Setting | From |
+| --- | --- |
+| `project`, `html_title` | the manifest's `title` |
+| `author`, `copyright` | its `author`, or Mondarth |
+| `release`, `version` | `DOCS_VERSION`, which a release build sets; `dev` otherwise |
+| `extensions` | MyST, Mermaid, and Sphinx's to-dos, shown in internal sets alone |
+| `html_theme_options` | the footer's links: the manifest's `source`, when it names one, then Mondarth's terms and privacy notice |
+| `templates_path`, `html_static_path` | `_templates` and `_static`, when the folder has them |
+| `html_context` | `mondarth_docs`: the set's product, name and audience, for templates |
+
+A set adds to it after the call, and what it sets then overrides the theme's: an extension of its own
+(`extensions.append('sphinx.ext.autodoc')`), or its own theme options. The options the theme takes:
+
+```python
 html_theme_options = {
     'site_name': 'Docs',  # beside the logo
     'home_url': 'https://docs.mondarth.com/',  # where the logo leads
@@ -45,9 +69,15 @@ builder's own platform: they are the same for every platform), then Python insta
 and autobuild (`requirements.txt`) and the theme. This repository's documentation is built with it
 (`docs/compose.yaml`); a documentation project pins a release of it, `ghcr.io/mondarth/sphinx`.
 
+The image runs the build in the set's folder (`/docs`), with its own makefile (`toolchain/Makefile`), so a set has
+none: `mondarth-docs html` builds the HTML into `_build/html`, any warning failing it, each reported first, and
+`mondarth-docs livehtml` rebuilds it, and reloads the browser, on every change.
+
 ## Tests
 
 - `pnpm --filter @mondarth/sphinx-theme test`: the shell's templates, from what `@mondarth/ui` renders.
+- `pnpm test:theme`: the theme's Python, `configure` and the manifest it reads, in the toolchain image
+  (`tests/python`), as CI's Documentation job runs them.
 - `pnpm build:docs && pnpm test:e2e`: this documentation, built with the image, in Chromium, Firefox and WebKit: the
   shell, the contents, search, a phone's width, dark as the reader prefers, and no accessibility violations axe can
   find, light or dark.

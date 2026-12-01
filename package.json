@@ -14,8 +14,8 @@
     "test:repo": "vitest run",
     "test:coverage": "pnpm test:repo && pnpm -r test:coverage",
     "prepare": "husky",
-    "build:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --build --rm --no-deps -T docs make html",
-    "devserve:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --build --rm --service-ports docs make livehtml",
+    "build:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --build --rm --no-deps -T docs mondarth-docs html",
+    "devserve:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --build --rm --service-ports docs mondarth-docs livehtml",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "typecheck:fallback": "tsc6 --noEmit && pnpm -r typecheck:fallback",
     "commit": "cz",
+    "test:theme": "docker build -q -f packages/sphinx-theme/Dockerfile -t mondarth-sphinx . >/dev/null && docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx python -m unittest -v",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "release": "pnpm --recursive --workspace-concurrency=1 exec semantic-release",
     "release:dry-run": "pnpm --recursive --workspace-concurrency=1 exec semantic-release --dry-run --no-ci"

@@ -70,7 +70,29 @@ the design tokens (`--mdr-*`), so a page looks right wherever it is served.
 
 ## The template
 
-`pnpm create @mondarth/docs` adds a set to a new or existing repository: `--dir` chooses its folder
-(`packages/extension/docs`), and it writes the manifest, the pages to start from, scripts named for the set
-(`docs:extension:dev`, `docs:extension:build`) so that several sets live side by side, the Docker setup, and the
-workflow that publishes the set when its package is released. Run again, it brings the files it wrote up to date.
+`pnpm create @mondarth/docs` adds a set to a new or existing repository, and, run again, brings it up to date
+({doc}`create-docs`). A set owns its manifest, `conf.py` and pages, written once; the rest is generated, and written
+again each run, unless it was changed by hand: its `compose.yaml`, which pins the toolchain image's major version; its
+workflow; and its scripts, named for the set (`docs:extension:dev`, `docs:extension:build`), so that several sets live
+side by side. The theme does the configuring (`configure(globals())`), so a set's `conf.py` is three lines, and a
+change to it reaches every set through the image.
+
+A public set is published at each release of the package it documents, as its tag is pushed, or as the release
+workflow calls the set's; an internal set at each push to its branch that changes it. Both may be published by hand.
+
+## The upload
+
+A public set's workflow uploads each version it builds with `create-docs publish`, to docs.mondarth.com:
+
+```text
+PUT /api/v1/sets/<product>/<set>/versions/<version>
+Authorization: Bearer <the set's key>
+Content-Type: application/gzip
+
+<the built HTML: a gzipped tar of _build/html, index.html at its root>
+```
+
+The key may publish its set alone. `<version>` is SemVer's. The site answers `201` with what it published,
+`{"revision": <n>, "url": "<where the version is served>"}`, the upload its version's revision `n`; and with a JSON
+`{"message": "…"}` when it refuses: `401` an unknown key, `403` another set's, `413` too large, `422` an archive it
+cannot use. Until the site takes uploads, `create-docs publish` says docs.mondarth.com is not available yet.

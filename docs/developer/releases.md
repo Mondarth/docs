@@ -11,7 +11,12 @@ and `pyproject.toml`, writes its changelog, and the release workflow (`.github/w
    builder's own platform, never emulated), and pushes it to `ghcr.io/mondarth/sphinx` as `<version>`,
    `<major>.<minor>`, `<major>` and `latest`;
 2. brings `dev` up to date with the release commit;
-3. publishes this documentation to GitHub Pages, at the theme's version.
+3. publishes this documentation to GitHub Pages, at the theme's version. GitHub lists a new artifact a moment after
+   it is uploaded, and Pages' own deployment can fail for a moment, so the job waits until its artifact is listed, and
+   deploys once more after a failure.
+
+`@mondarth/create-docs` is published to npm: its release builds it into `dist/` and publishes it with pnpm, through
+npm's trusted publishing, so no token is kept, and npm records where it was built.
 
 Nothing is released unless CI passes in full, the theme in the browsers with it. `pnpm release:dry-run` shows what
 would be released.
@@ -36,20 +41,32 @@ The first tag
   git push origin refs/tags/@mondarth/sphinx-theme-v0.0.0
   ```
 
+npm, for create-docs
+: npm's trusted publishing is set on a package that exists, so `@mondarth/create-docs` is published once by hand, as
+  a placeholder, `0.0.0`, from `packages/create-docs`, logged in to npm as a member of the `@mondarth` organisation:
+
+  ```shell
+  pnpm --filter @mondarth/create-docs build
+  cd packages/create-docs && pnpm publish --access public --no-git-checks
+  ```
+
+  Then, on npmjs.com, the package's Settings > Trusted publishing: GitHub Actions, repository `Mondarth/docs`,
+  workflow `release.yml`; and Publishing access: require two-factor authentication and disallow tokens. Deprecate the
+  placeholder once the first release is out: `npm deprecate @mondarth/create-docs@0.0.0 "A placeholder"`.
+
 GitHub Pages
-: Settings > Pages > Source: **GitHub Actions**.
+: Settings > Pages > Source: **GitHub Actions**. Turning Pages on creates the `github-pages` environment, limited to
+  deployments from the default branch, `dev`: the release deploys from `main`, so add `main` to its deployment
+  branches (Settings > Environments > github-pages > Deployment branches and tags), or the release's Pages job is
+  refused before it starts.
 
 The image's visibility
-: The first push creates the package `sphinx` under Mondarth's packages, private. Make it public (the package's
-  settings > Change visibility), and link it to this repository, so that documentation projects pull it without
-  logging in.
+: Nothing to do: the image is labelled with this repository (`org.opencontainers.image.source`), which is public, so
+  its package, `sphinx` under Mondarth's packages, is created public and linked to it, and documentation projects
+  pull it without logging in.
 
 ## Using a release
 
-A documentation project pins the image, which Dependabot keeps up to date:
-
-```yaml
-services:
-  docs:
-    image: ghcr.io/mondarth/sphinx:0.1.0
-```
+A documentation set uses the image at its major version, `ghcr.io/mondarth/sphinx:0`, as `pnpm create @mondarth/docs`
+writes its `compose.yaml` ({doc}`create-docs`), so that it takes each release's fixes and features without a change of
+its own.

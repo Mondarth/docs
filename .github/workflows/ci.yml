@@ -72,17 +72,48 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build-docs
+      # The theme's Python, tested in the toolchain image the documentation was just built with.
+      - name: Theme's Python tests
+        run: >-
+          docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
+          python -m unittest -v
+      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
+      # read them, and the set built with the toolchain image just built.
+      - uses: ./.github/actions/setup
+      - name: A set create-docs writes builds
+        run: |
+          pnpm --filter @mondarth/create-docs build
+          sample="${RUNNER_TEMP}/sample"
+          mkdir -p "${sample}" && cd "${sample}"
+          # A repository, as actionlint finds workflows only in one.
+          git init -q
+          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir developer --product sample --set developer --audience internal --yes --no-check
+          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+          DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
+          grep -q 'v1.2.3' docs/_build/html/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
           path: docs/_build/html
           retention-days: 7
 
-  # The theme as a reader meets it: this documentation, built with the toolchain image, in each browser, side by side.
+  # The theme as a reader meets it: this documentation, as the Documentation job built it with the toolchain image, in
+  # each browser, side by side. In Playwright's own image, its browsers and what they need already there: installing
+  # them through apt can stall on a slow Ubuntu mirror for longer than a job's timeout. Its version is @playwright/test's
+  # (tests/config/playwright-image.test.ts).
   e2e:
     name: Theme in ${{ matrix.browser }}
+    needs: docs
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      # Firefox will not run as root.
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -90,11 +121,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: ./.github/actions/build-docs
-      - uses: ./.github/actions/install-browser
-        timeout-minutes: 12
+      - uses: actions/download-artifact@v7
         with:
-          browser: ${{ matrix.browser }}
+          name: documentation
+          path: docs/_build/html
       - name: Playwright
         run: pnpm test:e2e --project ${{ matrix.browser }}
       - uses: actions/upload-artifact@v7

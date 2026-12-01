@@ -6,6 +6,7 @@ name: Release
 #   2. semantic-release runs for each package (`pnpm release`): it works out the package's version
 #      from the commits that change it, tags it `<package name>-v<version>`, writes its changelog
 #      and creates its GitHub release.
+#      create-docs, when released, is published to npm too.
 #   3. If the theme was released, the toolchain image is built from the release's tag, for
 #      linux/amd64 and linux/arm64, and pushed to ghcr.io/mondarth/sphinx.
 #   4. If anything was released, `dev` is brought up to date with the release commits.
@@ -43,8 +44,11 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+      # npm's trusted publishing, for create-docs: no token, and the package's provenance.
+      id-token: write
     outputs:
       theme-tag: ${{ steps.release.outputs.theme-tag }}
+      create-docs-tag: ${{ steps.release.outputs.create-docs-tag }}
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the
       # protected branches. Each token expires within an hour.
@@ -137,7 +141,7 @@ jobs:
   sync-dev:
     name: Bring dev up to date
     needs: release
-    if: needs.release.outputs.theme-tag != ''
+    if: needs.release.outputs.theme-tag != '' || needs.release.outputs.create-docs-tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Get a release token
@@ -176,9 +180,11 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      # To see the uploaded artifact listed before deploying it (below).
+      actions: read
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -198,8 +204,32 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: docs/_build/html
+      # GitHub lists a new artifact a moment after it is uploaded, and deploy-pages looks once: given it seconds after
+      # the upload, it can find nothing, and fail. So the job waits until the artifact is listed.
+      - name: Wait for the artifact to be listed
+        run: |
+          for _ in $(seq 24); do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=${ARTIFACT}" \
+              --jq '.total_count' | grep -qv '^0$' && exit 0
+            sleep 5
+          done
+          echo "::warning::${ARTIFACT} was not listed within two minutes; deploying all the same"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: github-pages-${{ github.run_attempt }}
       - name: Deploy
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      # Pages' own deployment can fail for a moment ("Deployment failed, try again later"): it is tried once more.
+      - name: Wait before deploying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy again
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}

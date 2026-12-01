@@ -29,10 +29,14 @@ COPY --from=build /repo/packages/sphinx-theme/pyproject.toml /theme/pyproject.to
 COPY --from=build /repo/packages/sphinx-theme/mondarth_sphinx_theme /theme/mondarth_sphinx_theme
 RUN pip install --no-cache-dir --root-user-action=ignore /theme && rm -rf /theme
 
+# The build's commands: `mondarth-docs html` and `mondarth-docs livehtml`, in the set's folder.
+COPY packages/sphinx-theme/toolchain/Makefile /usr/local/share/mondarth-docs/Makefile
+COPY --chmod=755 packages/sphinx-theme/toolchain/mondarth-docs /usr/local/bin/mondarth-docs
+
 # The container runs as the calling user, who has no home directory.
 ENV HOME=/tmp \
     PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /docs
 
-CMD ["make", "html"]
+CMD ["mondarth-docs", "html"]

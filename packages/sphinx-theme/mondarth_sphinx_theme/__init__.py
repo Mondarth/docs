@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
-__all__ = ['setup']
+from .configure import ManifestError, configure, read_manifest
+
+__all__ = ['ManifestError', 'configure', 'read_manifest', 'setup']
 
 # Sphinx writes a toctree's caption as a heading without its level, which the heading role requires (WCAG 4.1.2).
 CAPTION = '<p class="caption" role="heading">'
