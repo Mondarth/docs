@@ -1,0 +1,64 @@
+# Deploying the site
+
+docs.mondarth.com runs beside the catalogue's deployment, on the same host, behind the same SWAG: the site's server,
+its database and its migration (`apps/site/deploy/compose.yaml`), and SWAG serving it, with the documentation's files
+straight from the site's storage.
+
+## Before it
+
+The catalogue's deployment
+: Its accounts tell the site who is reading, on a network of the two, `mondarth-docs-accounts`, which the catalogue's
+  deployment makes ([Mondarth/fvtt-package-catalogue](https://github.com/Mondarth/fvtt-package-catalogue), from its
+  release with the docs site's settings). So it is up first. In its `.env`, set `DOCS_SITE_URL` (this site's address)
+  and `DOCS_ACCOUNTS_KEY` (`openssl rand -hex 32`), and `docker compose up -d` it: the accounts then send readers back
+  here once signed in, and take the site's key.
+
+The storage folder
+: The documentation is kept on the host, in a folder the site's user (uid 1000) writes, and SWAG reads:
+
+  ```shell
+  sudo install -d -o 1000 -g 1000 /srv/mondarth-docs
+  ```
+
+A subdomain
+: `docs.` on the domain the other sites share, with SWAG's certificate covering it (its `SUBDOMAINS`).
+
+## Running it
+
+From `apps/site/deploy/`, in a folder of its own on the host:
+
+```shell
+cp .env.example .env    # the database's password, the site's and the accounts' addresses, the key, the folder
+docker compose up -d
+```
+
+`ACCOUNTS_KEY` is the catalogue deployment's `DOCS_ACCOUNTS_KEY`; `DOCS_STORAGE`, the storage folder. The migration
+runs first, and the site starts once it has succeeded. To upgrade: `docker compose pull && docker compose up -d`.
+
+## SWAG
+
+1. Copy `apps/site/deploy/swag/docs-site.subdomain.conf.sample` to SWAG's
+   `/config/nginx/proxy-confs/docs-site.subdomain.conf`, and `apps/site/deploy/nginx/docs-site.locations.conf` beside
+   it, as `docs-site.locations.conf`; set `server_name` if the subdomain is not `docs`.
+2. Mount the storage folder into SWAG, read-only, in SWAG's own compose file: `- /srv/mondarth-docs:/srv/docs:ro`.
+3. Restart SWAG.
+
+SWAG then sends a set's pages to the site, and serves them as stored while it is down; its other files, from the
+storage folder itself ({doc}`site`).
+
+## Each set's key
+
+A public set uploads with a key of its own, which an administrator makes in the site's container, and gives to the
+set's repository as its secret `MONDARTH_DOCS_KEY` ({doc}`create-docs`):
+
+```shell
+docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" --product-title EMMA
+docker compose exec site node build/keys.js list
+docker compose exec site node build/keys.js revoke <prefix>
+```
+
+## Its releases
+
+The site is released as `@mondarth/docs-site-v<version>`, and its image is pushed to `ghcr.io/mondarth/docs-site` as
+`<version>`, `<major>.<minor>`, `<major>` and `latest` ({doc}`releases`). Before its first release, its starting tag,
+`@mondarth/docs-site-v0.0.0`, is pushed on `main`, as each package's is.

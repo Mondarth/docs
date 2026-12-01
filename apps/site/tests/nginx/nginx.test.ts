@@ -75,7 +75,7 @@ beforeAll(async () => {
     'POSTGRES_DB=site',
     '-p',
     `127.0.0.1:${PORTS.database}:5432`,
-    'postgres:17-alpine',
+    'postgres:18-alpine',
   );
   await until('PostgreSQL', () =>
     docker('exec', NAMES.database, 'pg_isready', '-U', 'postgres', '-d', 'site').includes('accepting'),

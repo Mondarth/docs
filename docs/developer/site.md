@@ -53,9 +53,9 @@ by machine, says so.
 An administrator makes a set's key in the site's container, where it is shown once:
 
 ```shell
-docker compose exec site pnpm keys create emma/extension --title "EMMA browser extension" --product-title EMMA
-docker compose exec site pnpm keys list [emma/extension]
-docker compose exec site pnpm keys revoke <prefix>
+docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" --product-title EMMA
+docker compose exec site node build/keys.js list [emma/extension]
+docker compose exec site node build/keys.js revoke <prefix>
 ```
 
 A set, and its product, are made with its first key: `--title` names a new set, `--product-title` a new product.

@@ -90,4 +90,12 @@ describe('the releases', () => {
     const pagesRef = workflow.jobs.pages?.steps?.find(step => step.with?.ref !== undefined)?.with?.ref;
     expect(pagesRef).toBe('${{ needs.release.outputs.theme-tag || github.sha }}');
   });
+
+  it("publish the site's image from the site's release tag", () => {
+    expect(workflow.jobs['site-image']?.if).toBe("needs.release.outputs.site-tag != ''");
+    const ref = workflow.jobs['site-image']?.steps?.find(step => step.with?.ref !== undefined)?.with?.ref;
+    expect(ref).toBe('${{ needs.release.outputs.site-tag }}');
+    const build = workflow.jobs['site-image']?.steps?.find(step => step.with?.file !== undefined)?.with;
+    expect(build?.file).toBe('apps/site/Dockerfile');
+  });
 });
