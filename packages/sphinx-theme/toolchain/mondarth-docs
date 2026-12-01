@@ -1,0 +1,4 @@
+#!/bin/sh
+# Builds the documentation set in the working directory (/docs): `mondarth-docs html`, `mondarth-docs livehtml`. The
+# makefile is the image's, so a set needs none of its own.
+exec make --no-print-directory -f /usr/local/share/mondarth-docs/Makefile "$@"

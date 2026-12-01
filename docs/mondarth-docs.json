@@ -1,0 +1,9 @@
+{
+  "product": "docs",
+  "set": "developer",
+  "title": "Mondarth docs",
+  "audience": "internal",
+  "author": "Ulenar of Mondarth",
+  "source": "https://github.com/Mondarth/docs",
+  "version": { "from": "packages/sphinx-theme/package.json" }
+}
