@@ -14,10 +14,16 @@ export const MARKERS = {
   linkLabel: 'MDRLINKLABEL',
   version: 'MDRVERSION',
   versionLabel: 'MDRSAYVERSION',
+  accountStart: 'MDRACCOUNTSTART',
+  accountEnd: 'MDRACCOUNTEND',
+  signInHref: 'MDRSIGNINURL',
+  signInLabel: 'MDRSIGNINLABEL',
 } as const;
 
 /** The Jinja each marker becomes: the theme's options and the page's context, escaped. */
-export const JINJA: Readonly<Record<Exclude<keyof typeof MARKERS, 'content' | 'headerEnd'>, string>> = {
+export const JINJA: Readonly<
+  Record<Exclude<keyof typeof MARKERS, 'content' | 'headerEnd' | 'accountStart' | 'accountEnd'>, string>
+> = {
   skip: "{{ _('Skip to the content') }}",
   home: '{{ theme_home_url|e }}',
   siteName: '{{ theme_site_name|e }}',
@@ -26,4 +32,16 @@ export const JINJA: Readonly<Record<Exclude<keyof typeof MARKERS, 'content' | 'h
   linkLabel: '{{ link[0]|e }}',
   version: '{{ release|e }}',
   versionLabel: "{{ _('Version') }} {{ release|e }}",
+  signInHref: '{{ theme_sign_in_url|e }}',
+  signInLabel: "{{ _('Sign in') }}",
 };
+
+/**
+ * The regions of a page that docs.mondarth.com fills in as it serves the page, each between two comments: the
+ * reader's account menu, and the notes on the page's version. Each holds what a page shows without the site, as when
+ * it serves the stored page while the app is down: the way to sign in, for a public set, and no notes.
+ */
+export const REGIONS = {
+  account: { start: '<!--mdr:account-->', end: '<!--/mdr:account-->' },
+  versions: { start: '<!--mdr:versions-->', end: '<!--/mdr:versions-->' },
+} as const;

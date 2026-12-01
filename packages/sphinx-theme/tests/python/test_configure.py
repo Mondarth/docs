@@ -60,6 +60,11 @@ class Configure(unittest.TestCase):
         self.assertEqual(sourced['html_theme_options']['footer_links'][0], ('Source', 'https://github.com/Mondarth/EMMA'))
         self.assertEqual(sourced['author'], 'Someone')
 
+    def test_offers_the_way_to_sign_in_in_public_sets_alone(self):
+        self.assertEqual(self.configured()['html_theme_options']['sign_in_url'], 'https://accounts.mondarth.com/')
+        internal = self.configured({**MANIFEST, 'audience': 'internal'})
+        self.assertEqual(internal['html_theme_options']['sign_in_url'], '')
+
     def test_shows_to_dos_in_internal_sets_alone(self):
         self.assertFalse(self.configured()['todo_include_todos'])
         self.assertTrue(self.configured({**MANIFEST, 'audience': 'internal'})['todo_include_todos'])
@@ -77,7 +82,9 @@ class Configure(unittest.TestCase):
         conf = self.configured(extensions=['sphinx.ext.autodoc', 'myst_parser'], html_theme_options={'footer_links': []})
         self.assertEqual(conf['extensions'][:2], ['sphinx.ext.autodoc', 'myst_parser'])
         self.assertEqual(conf['extensions'].count('myst_parser'), 1)
-        self.assertEqual(conf['html_theme_options'], {'footer_links': []})
+        # The set's options win, each by its own key; the theme's others stay.
+        self.assertEqual(conf['html_theme_options']['footer_links'], [])
+        self.assertIn('sign_in_url', conf['html_theme_options'])
 
 
 class Manifest(unittest.TestCase):

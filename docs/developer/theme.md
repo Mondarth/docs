@@ -62,6 +62,20 @@ article, its previous and next pages, and its own contents on a wide screen. Nar
 and then the contents open from the header, over the page. The theme also gives Sphinx's toctree captions the
 heading level their role requires (`__init__.py`), which Sphinx leaves out.
 
+## What docs.mondarth.com fills in
+
+Two regions of each page are docs.mondarth.com's to fill as it serves the page, each between two comments, holding
+what the page shows without it, as stored:
+
+| Region | Where | As stored |
+| --- | --- | --- |
+| `<!--mdr:account-->` | the header's end | a public set's: the way to sign in (`sign_in_url`, which `configure` sets to Mondarth's accounts); an internal set's: nothing |
+| `<!--mdr:versions-->` | the article's start | nothing |
+
+The site puts the reader's own account menu, `@mondarth/ui`'s `UserMenu`, in the first, and the notes on the page's
+version in the second: which version it is, the newer one there is, and when it was corrected ({doc}`design`). When the
+site's app is down, the page is served as stored, and reads as it would anywhere else.
+
 ## The toolchain image
 
 `packages/sphinx-theme/Dockerfile`, built from the repository's root: a Node stage builds the generated parts (on the
