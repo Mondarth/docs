@@ -41,6 +41,8 @@ The first tag
   git push origin refs/tags/@mondarth/sphinx-theme-v0.0.0
   ```
 
+  And so for each package after: `@mondarth/create-docs-v0.0.0`, `@mondarth/docs-site-v0.0.0`.
+
 npm, for create-docs
 : npm's trusted publishing is set on a package that exists, so `@mondarth/create-docs` is published once by hand, as
   a placeholder, `0.0.0`, from `packages/create-docs`, logged in to npm as a member of the `@mondarth` organisation:

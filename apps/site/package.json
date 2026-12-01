@@ -1,0 +1,41 @@
+{
+  "name": "@mondarth/docs-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "docs.mondarth.com: Mondarth's documentation, each set's versions as uploaded by its repository, in the Mondarth shell.",
+  "author": "Ulenar of Mondarth",
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "svelte-kit sync",
+    "dev": "vite dev",
+    "build": "vite build && vite build --config vite.migrate.config.ts && vite build --config vite.keys.config.ts",
+    "start": "node build/index.js",
+    "typecheck": "svelte-kit sync && tsc --noEmit",
+    "typecheck:fallback": "svelte-kit sync && tsc6 --noEmit",
+    "test": "vitest run",
+    "migrate": "node build/migrate.js",
+    "keys": "node build/keys.js",
+    "db:generate": "drizzle-kit generate"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@sveltejs/adapter-node": "^6.0.6",
+    "@sveltejs/kit": "^3.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@types/node": "^24.19.4",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.1.1",
+    "svelte": "^5.59.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

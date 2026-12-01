@@ -49,6 +49,7 @@ jobs:
     outputs:
       theme-tag: ${{ steps.release.outputs.theme-tag }}
       create-docs-tag: ${{ steps.release.outputs.create-docs-tag }}
+      site-tag: ${{ steps.release.outputs.site-tag }}
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the
       # protected branches. Each token expires within an hour.
@@ -141,7 +142,9 @@ jobs:
   sync-dev:
     name: Bring dev up to date
     needs: release
-    if: needs.release.outputs.theme-tag != '' || needs.release.outputs.create-docs-tag != ''
+    if: >-
+      needs.release.outputs.theme-tag != '' || needs.release.outputs.create-docs-tag != '' ||
+      needs.release.outputs.site-tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Get a release token
