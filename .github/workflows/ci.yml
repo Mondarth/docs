@@ -45,6 +45,8 @@ jobs:
         run: pnpm typecheck
       - name: Typecheck (TypeScript 6 fallback)
         run: pnpm typecheck:fallback
+      - name: svelte-check (the site's components)
+        run: pnpm --filter @mondarth/docs-site check
 
   lint:
     name: Lint
