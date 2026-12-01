@@ -1,0 +1,23 @@
+# Setting up
+
+You need Node.js 24 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host: the
+documentation builds in a container.
+
+```shell
+pnpm install          # also installs the git hooks
+pnpm devserve:docs    # this documentation with live reload, on http://localhost:8090
+```
+
+## Commands
+
+From the repository root:
+
+| Command                   | What it does                                                     |
+| ------------------------- | ---------------------------------------------------------------- |
+| `pnpm typecheck`          | Types, with TypeScript 7 (`typecheck:fallback` uses TypeScript 6) |
+| `pnpm lint`               | ESLint, warnings as errors                                       |
+| `pnpm format:check`       | Prettier                                                         |
+| `pnpm test`               | The repository's own tests, then each package's                  |
+| `pnpm build:docs`         | This documentation, into `docs/_build/html`; warnings fail it    |
+| `pnpm devserve:docs`      | This documentation with live reload, on <http://localhost:8090>  |
+| `pnpm commit`             | A Conventional Commit, through Commitizen's prompt               |

@@ -1,0 +1,10 @@
+{
+  "**/*.{ts,js}": [
+    "eslint --fix --max-warnings 0",
+    "prettier --write",
+    "bash -c 'pnpm typecheck'",
+    "vitest related --run --passWithNoTests"
+  ],
+  "**/*.{json,yml,yaml,css}": ["prettier --write"],
+  "docs/**/*": ["bash -c 'pnpm build:docs'"]
+}

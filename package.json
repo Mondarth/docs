@@ -1,0 +1,49 @@
+{
+  "name": "mondarth-docs",
+  "private": true,
+  "description": "Mondarth's documentation tooling: a Sphinx/MyST theme in the Mondarth design language, its toolchain image, a project template, and docs.mondarth.com.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm test:repo && pnpm -r test",
+    "test:repo": "vitest run",
+    "test:coverage": "pnpm test:repo && pnpm -r test:coverage",
+    "prepare": "husky",
+    "build:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs make html",
+    "devserve:docs": "DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --service-ports docs make livehtml",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
+    "typecheck:fallback": "tsc6 --noEmit && pnpm -r typecheck:fallback",
+    "commit": "cz"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.3",
+    "@commitlint/config-conventional": "^21.2.3",
+    "@commitlint/types": "^21.2.3",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "commitizen": "4.3.2",
+    "cz-conventional-changelog": "3.3.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsdoc": "^65.5.5",
+    "globals": "^17.14.0",
+    "husky": "^9.1.7",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.6.2",
+    "prettier": "^3.10.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}
