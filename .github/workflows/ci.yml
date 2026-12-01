@@ -65,6 +65,13 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Tests
         run: pnpm test
+      # SvelteKit checks the environment as it analyses the build: these stand in, as the server reads its own.
+      - name: Build the site
+        run: pnpm --filter @mondarth/docs-site build
+        env:
+          DATABASE_URL: postgres://build:build@localhost:5432/build
+          SITE_URL: https://docs.example.org
+          STORAGE_DIR: /srv/docs
 
   docs:
     name: Documentation
