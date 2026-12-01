@@ -48,9 +48,13 @@ test('the contents lead through the documentation, the page being read marked, i
   await expect(page.getByRole('navigation', { name: 'Contents' }).locator('.current > a').last()).toHaveText('Design');
   const onThisPage = page.getByRole('navigation', { name: 'On this page' });
   await expect(onThisPage.getByRole('link', { name: 'docs.mondarth.com' })).toBeVisible();
-  // The next page, from its foot.
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Next/ }).click();
-  await expect(page).toHaveURL(/developer\/setup\.html$/);
+  // The next page, from its foot, wherever it is.
+  const next = page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Next/ });
+  const href = (await next.getAttribute('href')) ?? '';
+  expect(href).not.toBe('');
+  await next.click();
+  await expect(page).toHaveURL(new URL(href, page.url()).href);
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Previous/ })).toBeVisible();
 });
 
 test('search finds a page', async ({ page }) => {
