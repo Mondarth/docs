@@ -1,0 +1,50 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
+      prefix-development: build(deps-dev)
+    ignore:
+      # The types must match the oldest Node.js we support (engines, .nvmrc), or newer APIs type-check and then fail at
+      # run time. Moved by hand with the baseline.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      typescript:
+        patterns: ['typescript', 'typescript7']
+      vite:
+        patterns: ['vite', 'vite-*', 'vitest', '@vitest/*']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'eslint-*', 'typescript-eslint', 'globals', 'prettier', 'prettier-*']
+      commit-tooling:
+        patterns: ['@commitlint/*', 'commitizen', 'cz-*', 'husky', 'lint-staged', 'jiti']
+
+  # Python requirements of the documentation build.
+  - package-ecosystem: pip
+    directory: /docs
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(docs)
+
+  # The documentation build's base image.
+  - package-ecosystem: docker
+    directories: ['/docs']
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(docker)
+
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(workflows)
