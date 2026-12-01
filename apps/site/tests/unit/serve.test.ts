@@ -11,6 +11,7 @@ import { upload } from '../../src/lib/server/uploads.js';
 import { testDatabase } from './support/pglite.js';
 import { chunked, systemTarOf } from './support/tar.js';
 
+import type { Accounts, AccountUser } from '@mondarth/accounts-contract';
 import type { Database } from '../../src/lib/server/db/database.js';
 
 const PAGE = (title: string) =>
@@ -46,10 +47,36 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const serve = (version: string, path = '', context: { db: Database } = { db }) =>
+const ADA: AccountUser = { id: 'u1', handle: 'ada', nickname: 'Ada', role: 'user', impersonated: false };
+
+/** Accounts that know one session, `session=ada`, as Ada's, or that cannot be reached. */
+function accountsWith(answer: 'ada' | 'down'): Accounts {
+  const fail = () => Promise.reject(new Error('unreachable'));
+  return {
+    userOf: fail,
+    userOfSession: cookie => (answer === 'down' ? fail() : Promise.resolve(cookie === 'session=ada' ? ADA : undefined)),
+    entitlement: fail,
+    used: fail,
+    signOut: fail,
+  };
+}
+
+const serve = (
+  version: string,
+  path = '',
+  context: { db: Database; accounts?: Accounts } = { db },
+  cookie: string | null = null,
+) =>
   servePage(
-    { ...context, storage: { root }, log },
-    { product: 'emma', set: 'extension', version, path, pathname: `/emma/extension/${version}/${path}`, search: '' },
+    { db: context.db, storage: { root }, log, accounts: context.accounts, accountsSite: 'https://accounts.example' },
+    {
+      product: 'emma',
+      set: 'extension',
+      version,
+      path,
+      url: new URL(`https://docs.example/emma/extension/${version}/${path}`),
+      cookie,
+    },
   );
 
 /** The page's HTML, as served: the test fails if nothing was. */
@@ -75,8 +102,11 @@ describe('a page, as the site serves it', () => {
     expect(notes).not.toContain('The newest is');
     // Its styles come with it, as the theme's stylesheet has none of them.
     expect(notes).toContain('<style');
-    // The account's region is left for the reader's menu.
-    expect(html).toContain('<!--mdr:account--><a href="https://accounts.mondarth.com/">Sign in</a><!--/mdr:account-->');
+    // The way to sign in, back to this page.
+    expect(html).toContain(
+      'href="https://accounts.example/?next=https%3A%2F%2Fdocs.example%2Femma%2Fextension%2Flatest%2F"',
+    );
+    expect(response?.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('of an older version says which is the newest', async () => {
@@ -113,5 +143,22 @@ describe('a page, as the site serves it', () => {
 
   it('of a folder without its slash is redirected; of nothing, none', async () => {
     expect(await serve('0.15.0', 'nothing.html')).toBeUndefined();
+  });
+
+  it("has the signed-in reader's own menu, with its styles, and is theirs alone", async () => {
+    const response = await serve('0.15.0', '', { db, accounts: accountsWith('ada') }, 'session=ada');
+    const html = await htmlOf(response);
+    const account = /<!--mdr:account-->([\s\S]*?)<!--\/mdr:account-->/.exec(html)?.[1] ?? '';
+    expect(account).toContain('Ada');
+    expect(account).toContain('href="https://accounts.example/profile?next=');
+    expect(account).toContain('action="/sign-out?next=%2Femma%2Fextension%2F0.15.0%2F"');
+    expect(account).not.toContain('/admin');
+    expect(account).toContain('<style');
+    expect(response?.headers.get('cache-control')).toBe('private, no-cache');
+  });
+
+  it('offers the way to sign in when the accounts cannot be reached', async () => {
+    const html = await htmlOf(await serve('0.15.0', '', { db, accounts: accountsWith('down') }, 'session=ada'));
+    expect(html).toContain('Sign in/register');
   });
 });

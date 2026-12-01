@@ -6,6 +6,9 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+
   import type { SetVersions } from '#lib/server/set-versions.js';
 
   interface Props {
@@ -24,30 +27,32 @@
       : undefined,
   );
   const date = (when: Date): string =>
-    when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    when.toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 </script>
 
 <div class="notes">
   <details class="versions">
-    <summary>Version {shown}</summary>
+    <summary>{m.notes_switcher({ version: shown })}</summary>
     <ul>
       {#each versions.versions as entry (entry.version)}
         <li>
           <a href="{base}/{entry.version}/" aria-current={entry.version === shown ? 'page' : undefined}>
-            {entry.version}{#if entry.version === versions.latest}<span class="tag">latest</span>{/if}{#if entry.prerelease}<span class="tag">pre-release</span>{/if}
+            {entry.version}{#if entry.version === versions.latest}<span class="tag">{m.tag_latest()}</span>{/if}{#if entry.prerelease}<span class="tag">{m.tag_prerelease()}</span>{/if}
           </a>
         </li>
       {/each}
     </ul>
   </details>
   {#if newer !== undefined}
-    <p class="note">This is the documentation of version {shown}. The newest is <a href="{base}/latest/">{newer}</a>.</p>
+    <p class="note">{m.notes_older({ version: shown })} <a href="{base}/latest/">{newer}</a>.</p>
   {/if}
   {#if current?.prerelease === true}
-    <p class="note">This is the documentation of a pre-release.</p>
+    <p class="note">{m.notes_prerelease()}</p>
   {/if}
   {#if current?.correctedAt !== undefined}
-    <p class="corrected">Corrected on <time datetime={current.correctedAt.toISOString()}>{date(current.correctedAt)}</time>.</p>
+    <p class="corrected">
+      <time datetime={current.correctedAt.toISOString()}>{m.notes_corrected({ date: date(current.correctedAt) })}</time>
+    </p>
   {/if}
 </div>
 

@@ -16,6 +16,8 @@ export default defineConfig(
       '**/playwright-report/**',
       '**/test-results/**',
       'docs/_build/**',
+      // Paraglide's, compiled from the site's messages.
+      'apps/*/src/lib/paraglide/**',
       // The Sphinx theme's generated parts, built from its sources (packages/sphinx-theme/generate).
       'packages/sphinx-theme/mondarth_sphinx_theme/static/**',
     ],

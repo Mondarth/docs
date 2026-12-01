@@ -34,6 +34,9 @@ const environment = () => ({
   STORAGE_DIR: storage,
   PORT: String(PORTS.app),
   BODY_SIZE_LIMIT: 'Infinity',
+  // As deployed: the reader's address, as nginx forwards it.
+  PROTOCOL_HEADER: 'x-forwarded-proto',
+  HOST_HEADER: 'x-forwarded-host',
   LOG_LEVEL: 'warn',
 });
 
@@ -147,6 +150,15 @@ describe('docs.mondarth.com behind nginx', () => {
       expect(response.status, path).toBe(200);
       expect(notes(await response.text()), path).toContain('Version 1.0.0');
     }
+  });
+
+  it("serves the front pages, and a set's pages with the way to sign in, back to them", async () => {
+    const home = await fetch(`${NGINX}/`);
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain('Sample guide');
+    expect(await (await fetch(`${NGINX}/sample/guide/`)).text()).toContain('The latest version: 1.0.0');
+    const page = await (await fetch(`${NGINX}/sample/guide/latest/`)).text();
+    expect(page).toContain(`?next=${encodeURIComponent(`${NGINX}/sample/guide/latest/`)}`);
   });
 
   it("redirects a folder's page to its trailing slash", async () => {

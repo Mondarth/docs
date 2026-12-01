@@ -18,3 +18,21 @@ export const SiteUrl = z.url({ protocol: /^https?$/ }).transform(url => url.repl
 
 /** The folder the documentation is stored in, which nginx serves from too: an absolute path. */
 export const StorageDir = z.string().startsWith('/', 'STORAGE_DIR must be an absolute path');
+
+/** Text the environment may leave out; compose gives one left unset in `.env` as empty, which is none. */
+const given = z
+  .string()
+  .optional()
+  .transform(value => (value === '' ? undefined : value));
+
+/** The accounts' internal API, on the deployment's own network; none, and no one is signed in on the site. */
+export const AccountsUrl = given.pipe(z.url({ protocol: /^https?$/ }).optional());
+
+/** The site's key to the accounts' internal API: one of the accounts' INTERNAL_API_KEYS. */
+export const AccountsKey = given.pipe(z.string().min(32, 'ACCOUNTS_KEY must be at least 32 characters').optional());
+
+/** The accounts' website, as readers reach it: where they sign in, and their profile is. */
+export const AccountsSiteUrl = z
+  .url({ protocol: /^https?$/ })
+  .default('https://accounts.mondarth.com')
+  .transform(url => url.replace(/\/+$/, ''));

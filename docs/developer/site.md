@@ -32,6 +32,22 @@ scripts, images) itself, from storage; and sends the rest (the front pages, the 
 test:nginx` runs those locations in real nginx, in front of the built app and PostgreSQL, the app answering and
 stopped.
 
+## Readers, and the front pages
+
+Who is reading is the accounts' to say, by the session cookie every Mondarth site shares, as the catalogue asks them:
+the site asks their internal API, with `@mondarth/accounts-contract`'s `httpAccounts` and a key of its own
+(`src/lib/server/account.ts`). Should they not answer, no one is signed in. The account menu, `@mondarth/ui`'s
+`UserMenu`, is in the header of the site's own pages and in a set's page's account region, with its styles, as the
+theme's stylesheet has the styles of its own version of `@mondarth/ui`: the way to sign in, back to the page, or the
+reader's profile, subscription, the admin pages for an admin, and signing out (`/sign-out`, which asks the accounts to
+end the session and sends the reader back to the page). A set's page with a reader's menu is theirs alone
+(`Cache-Control: private`).
+
+The site's own pages are its front page (the products, each with its sets), a product's (its sets), and a set's (its
+versions, newest first, with when each was published and corrected), in the Mondarth shell. What the site writes is in
+English or Spanish (Paraglide, `messages/`), as the reader picked, or else as their browser prefers; Spanish, translated
+by machine, says so.
+
 ## Keys
 
 An administrator makes a set's key in the site's container, where it is shown once:
@@ -52,7 +68,11 @@ A set, and its product, are made with its first key: `--title` names a new set, 
 | `SITE_URL` | the site's address, as readers reach it |
 | `STORAGE_DIR` | the storage folder, an absolute path |
 | `LOG_LEVEL` | `debug`, `info` (the default), `warn` or `error` |
+| `ACCOUNTS_URL` | the accounts' internal API, on the deployment's own network; none, and no one is signed in |
+| `ACCOUNTS_KEY` | the site's key to it: one of the accounts' `INTERNAL_API_KEYS` |
+| `ACCOUNTS_SITE_URL` | the accounts' website, where readers sign in: `https://accounts.mondarth.com` by default |
 | `BODY_SIZE_LIMIT` | adapter-node's own limit on a request's body: `Infinity`, as the site counts an upload itself |
+| `PROTOCOL_HEADER`, `HOST_HEADER` | `x-forwarded-proto` and `x-forwarded-host`, as nginx forwards the reader's address |
 
 `pnpm build` builds the server (`build/index.js`), the migrations (`build/migrate.js`) and the keys command
 (`build/keys.js`). SvelteKit checks the environment as it analyses the build, so a build needs the variables too, as
