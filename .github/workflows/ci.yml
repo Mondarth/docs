@@ -78,23 +78,29 @@ jobs:
           path: docs/_build/html
           retention-days: 7
 
-  # The theme as a reader meets it: this documentation, built with the toolchain image, in three browsers.
+  # The theme as a reader meets it: this documentation, built with the toolchain image, in each browser, side by side.
   e2e:
-    name: Theme in the browsers
+    name: Theme in ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/build-docs
-      - name: Install the browsers
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - uses: ./.github/actions/install-browser
+        timeout-minutes: 12
+        with:
+          browser: ${{ matrix.browser }}
       - name: Playwright
-        run: pnpm test:e2e
+        run: pnpm test:e2e --project ${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: tests/e2e/playwright-report
           retention-days: 7
 
