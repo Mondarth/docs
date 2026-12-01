@@ -20,4 +20,5 @@ From the repository root:
 | `pnpm test`               | The repository's own tests, then each package's                  |
 | `pnpm build:docs`         | This documentation, into `docs/_build/html`; warnings fail it    |
 | `pnpm devserve:docs`      | This documentation with live reload, on <http://localhost:8090>  |
+| `pnpm test:e2e`           | The built documentation in three browsers (after `build:docs`)   |
 | `pnpm commit`             | A Conventional Commit, through Commitizen's prompt               |

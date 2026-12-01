@@ -78,11 +78,31 @@ jobs:
           path: docs/_build/html
           retention-days: 7
 
+  # The theme as a reader meets it: this documentation, built with the toolchain image, in three browsers.
+  e2e:
+    name: Theme in the browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/build-docs
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Playwright
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report
+          retention-days: 7
+
   # The one check a ruleset requires: every job above passed.
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [commits, typecheck, lint, unit, docs]
+    needs: [commits, typecheck, lint, unit, docs, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, or was skipped

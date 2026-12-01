@@ -1,0 +1,16 @@
+# Mondarth's theme: Sphinx's basic templates, in the Mondarth shell, styled by its stylesheet alone.
+[theme]
+inherit = "basic"
+stylesheets = ["mondarth.css"]
+sidebars = []
+pygments_style = { default = "default", dark = "github-dark" }
+
+[options]
+# The site's name beside the logo, and where the logo leads.
+site_name = "Docs"
+home_url = "https://docs.mondarth.com/"
+home_label = "Mondarth Docs: home"
+# The footer's links, as [label, URL] pairs.
+footer_links = []
+# How deep the navigation's contents go.
+navigation_depth = "3"

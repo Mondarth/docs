@@ -1,5 +1,7 @@
 name: Build the documentation
-description: Builds the Sphinx site in Docker, into docs/_build/html. Warnings fail the build (docs/Makefile).
+description: >-
+  Builds the toolchain image, with the Mondarth theme, and the documentation with it, in Docker, into docs/_build/html.
+  Warnings fail the build (docs/Makefile).
 
 inputs:
   version:
@@ -12,12 +14,14 @@ runs:
   steps:
     - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-    # All Python tooling lives in the image built from docs/Dockerfile; nothing is installed on the runner.
-    - name: Build the Sphinx image
+    # All Python tooling lives in the toolchain image, built from this repository's theme (packages/sphinx-theme);
+    # nothing is installed on the runner.
+    - name: Build the toolchain image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
-        context: docs
-        tags: mondarth-docs-docs
+        context: .
+        file: packages/sphinx-theme/Dockerfile
+        tags: mondarth-sphinx
         load: true
         cache-from: type=gha,scope=docs
         cache-to: type=gha,scope=docs,mode=max

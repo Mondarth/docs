@@ -1,0 +1,25 @@
+{
+  "name": "@mondarth/sphinx-theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mondarth's Sphinx theme: MyST documentation in the Mondarth design language, its pages in the Mondarth shell, rendered from @mondarth/ui. Released as the toolchain image, ghcr.io/mondarth/sphinx.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node generate/build.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "typecheck:fallback": "tsc6 --noEmit"
+  },
+  "devDependencies": {
+    "@mondarth/design-tokens": "^0.3.0",
+    "@mondarth/ui": "^0.8.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
+  }
+}
