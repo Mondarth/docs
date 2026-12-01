@@ -5,5 +5,6 @@
 
 design
 theme
+releases
 setup
 ```

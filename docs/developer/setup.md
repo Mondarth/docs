@@ -22,3 +22,4 @@ From the repository root:
 | `pnpm devserve:docs`      | This documentation with live reload, on <http://localhost:8090>  |
 | `pnpm test:e2e`           | The built documentation in three browsers (after `build:docs`)   |
 | `pnpm commit`             | A Conventional Commit, through Commitizen's prompt               |
+| `pnpm release:dry-run`    | What would be released, without releasing it                    |
