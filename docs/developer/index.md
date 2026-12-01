@@ -5,6 +5,7 @@
 
 design
 theme
+create-docs
 releases
 setup
 ```

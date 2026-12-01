@@ -77,6 +77,22 @@ jobs:
         run: >-
           docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
           python -m unittest -v
+      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
+      # read them, and the set built with the toolchain image just built.
+      - uses: ./.github/actions/setup
+      - name: A set create-docs writes builds
+        run: |
+          pnpm --filter @mondarth/create-docs build
+          sample="${RUNNER_TEMP}/sample"
+          mkdir -p "${sample}" && cd "${sample}"
+          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir developer --product sample --set developer --audience internal --yes --no-check
+          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+          DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
+          grep -q 'v1.2.3' docs/_build/html/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
