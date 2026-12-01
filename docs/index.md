@@ -19,7 +19,9 @@ The project template
   and the workflow that publishes it, into a new or existing repository.
 
 docs.mondarth.com
-: Where each project's documentation is published, by version, with `latest` the newest.
+: Where each public documentation set is published, at `/<product>/<set>/<version>/`, with `latest` the newest. A
+  repository may hold several sets, such as a product's user guides beside its developers' internal documentation (see
+  [Design](developer/design.md)).
 
 ```{toctree}
 :maxdepth: 2

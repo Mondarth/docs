@@ -7,9 +7,10 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   in the Mondarth design language, its pages in the same shell as Mondarth's other sites.
 - **The toolchain image**, `ghcr.io/mondarth/sphinx`: Sphinx, MyST and the theme, pinned, so a documentation project
   needs no Python of its own.
-- **The project template**, `pnpm create @mondarth/docs`: a `docs/` folder, the pnpm scripts to preview and build it,
-  its Docker setup and the workflow that publishes it, for a new or existing repository.
-- **docs.mondarth.com**: each project's documentation by version, with `latest` the newest.
+- **The project template**, `pnpm create @mondarth/docs`: a documentation set's folder, the pnpm scripts to preview
+  and build it, its Docker setup and the workflow that publishes it, in a new or existing repository, monorepos too.
+- **docs.mondarth.com**: each public documentation set by product, set and version (`/emma/extension/latest/`). A
+  repository may hold several sets, internal ones published to its GitHub Pages instead.
 
 These are being built in turn; see the [documentation](docs/index.md) for where they stand.
 
