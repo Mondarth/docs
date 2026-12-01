@@ -39,7 +39,10 @@ The first tag
   ```
 
 GitHub Pages
-: Settings > Pages > Source: **GitHub Actions**.
+: Settings > Pages > Source: **GitHub Actions**. Turning Pages on creates the `github-pages` environment, limited to
+  deployments from the default branch, `dev`: the release deploys from `main`, so add `main` to its deployment
+  branches (Settings > Environments > github-pages > Deployment branches and tags), or the release's Pages job is
+  refused before it starts.
 
 The image's visibility
 : Nothing to do: the image is labelled with this repository (`org.opencontainers.image.source`), which is public, so
