@@ -1,3 +1,9 @@
+## [@mondarth/sphinx-theme-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/sphinx-theme-v0.2.0...@mondarth/sphinx-theme-v0.3.0) (2026-12-01)
+
+### Features
+
+* **sphinx-theme:** leave the site regions for the account and versions ([5833ba8](https://github.com/Mondarth/docs/commit/5833ba8df036e78e5f91a0e1b148450c108f3148))
+
 ## [@mondarth/sphinx-theme-v0.2.0](https://github.com/Mondarth/docs/compare/@mondarth/sphinx-theme-v0.1.0...@mondarth/sphinx-theme-v0.2.0) (2026-12-01)
 
 ### Features
