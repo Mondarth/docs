@@ -1,0 +1,40 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.svelte-kit/
+*.tsbuildinfo
+*.tgz
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Documentation
+docs/_build/
+
+# Python, inside the toolchain image's build context
+__pycache__/
+*.egg-info/
+
+# Logs
+*.log
+
+# Local environment; the .env.example files are committed
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+.eslintcache
+
+# The Sphinx theme's generated parts, built from @mondarth/ui (packages/sphinx-theme/generate)
+packages/sphinx-theme/mondarth_sphinx_theme/shell-start.html
+packages/sphinx-theme/mondarth_sphinx_theme/shell-end.html
+packages/sphinx-theme/mondarth_sphinx_theme/static/mondarth.css
+packages/sphinx-theme/mondarth_sphinx_theme/static/mondarth.js

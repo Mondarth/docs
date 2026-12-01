@@ -1,0 +1,118 @@
+name: CI
+
+# The quality gate. Runs on every push to `dev` and on every pull request.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+
+jobs:
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Lint the pull request's commit messages
+        run: >-
+          pnpm exec commitlint --verbose
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Typecheck (TypeScript 7)
+        run: pnpm typecheck
+      - name: Typecheck (TypeScript 6 fallback)
+        run: pnpm typecheck:fallback
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: ESLint
+        run: pnpm lint
+      - name: Prettier
+        run: pnpm format:check
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Tests
+        run: pnpm test
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: documentation
+          path: docs/_build/html
+          retention-days: 7
+
+  # The theme as a reader meets it: this documentation, built with the toolchain image, in each browser, side by side.
+  e2e:
+    name: Theme in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/build-docs
+      - uses: ./.github/actions/install-browser
+        timeout-minutes: 12
+        with:
+          browser: ${{ matrix.browser }}
+      - name: Playwright
+        run: pnpm test:e2e --project ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: tests/e2e/playwright-report
+          retention-days: 7
+
+  # The one check a ruleset requires: every job above passed.
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [commits, typecheck, lint, unit, docs, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed, or was skipped
+        run: |
+          [[ "${RESULTS}" != *failure* && "${RESULTS}" != *cancelled* ]]
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

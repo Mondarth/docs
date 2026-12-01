@@ -1,0 +1,61 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(deps)
+      prefix-development: build(deps-dev)
+    ignore:
+      # The types must match the oldest Node.js we support (engines, .nvmrc), or newer APIs type-check and then fail at
+      # run time. Moved by hand with the baseline.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Version 10 needs conventional-changelog-writer 9, but semantic-release's notes generator still uses writer 8,
+      # so releases could not write their notes (tests/config/release-notes.test.ts). Lift this once it upgrades.
+      - dependency-name: conventional-changelog-conventionalcommits
+        update-types: ['version-update:semver-major']
+      # Version 26 needs Node.js 26.13 or later, and the project runs Node.js 24 (.nvmrc, engines).
+      - dependency-name: semantic-release
+        update-types: ['version-update:semver-major']
+    groups:
+      typescript:
+        patterns: ['typescript', 'typescript7']
+      vite:
+        patterns: ['vite', 'vite-*', 'vitest', '@vitest/*']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'eslint-*', 'typescript-eslint', 'globals', 'prettier', 'prettier-*']
+      commit-tooling:
+        patterns: ['@commitlint/*', 'commitizen', 'cz-*', 'husky', 'lint-staged', 'jiti']
+      release:
+        patterns: ['semantic-release', 'semantic-release-*', '@semantic-release/*', 'conventional-changelog-*']
+      playwright:
+        patterns: ['playwright', '@playwright/test']
+
+  # Python requirements of the documentation build.
+  - package-ecosystem: pip
+    directory: /docs
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(docs)
+
+  # The documentation build's base image.
+  - package-ecosystem: docker
+    directories: ['/docs']
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(docker)
+
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(workflows)

@@ -1,0 +1,41 @@
+{#- Every page: Sphinx's basic page, in the Mondarth shell (shell-start.html, shell-end.html, rendered from
+    @mondarth/ui), with the documentation's contents beside the article and its own on-page contents after. -#}
+{%- extends "basic/layout.html" %}
+
+{%- block body_tag %}<body data-site="docs">{% endblock %}
+{%- block relbar1 %}{% endblock %}
+{%- block relbar2 %}{% endblock %}
+
+{%- block scripts %}
+{{- super() }}
+<script src="{{ pathto('_static/mondarth.js', 1) }}" defer></script>
+{%- endblock %}
+
+{%- block header %}{% include "shell-start.html" %}{% endblock %}
+
+{%- block content %}
+<div class="mdr-docs">
+  <nav id="mdr-docs-nav" class="mdr-docs-nav" aria-label="{{ _('Contents') }}">
+    <button type="button" class="mdr-docs-nav-close">{{ _('Close the contents') }}</button>
+    <a class="mdr-docs-title" href="{{ pathto(root_doc) }}">{{ docstitle|e }}</a>
+    {{ toctree(maxdepth=theme_navigation_depth|int, collapse=True, titles_only=True, includehidden=True) }}
+  </nav>
+  <article class="mdr-docs-body">
+    {% block body %}{% endblock %}
+    {%- if prev or next %}
+    <nav class="mdr-docs-pager" aria-label="{{ _('Pages') }}">
+      {%- if prev %}<a class="mdr-docs-prev" href="{{ prev.link|e }}" rel="prev"><span>{{ _('Previous') }}</span> {{ prev.title }}</a>{% endif %}
+      {%- if next %}<a class="mdr-docs-next" href="{{ next.link|e }}" rel="next"><span>{{ _('Next') }}</span> {{ next.title }}</a>{% endif %}
+    </nav>
+    {%- endif %}
+  </article>
+  {%- if display_toc %}
+  <nav class="mdr-docs-toc" aria-label="{{ _('On this page') }}">
+    <p class="mdr-docs-toc-heading">{{ _('On this page') }}</p>
+    {{ toc }}
+  </nav>
+  {%- endif %}
+</div>
+{%- endblock %}
+
+{%- block footer %}{% include "shell-end.html" %}{% endblock %}

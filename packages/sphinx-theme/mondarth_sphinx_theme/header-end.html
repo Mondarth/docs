@@ -1,0 +1,8 @@
+{#- The header's end, after the brand: the search, and, on a narrow screen, the toggle of the contents. -#}
+<div class="mdr-docs-header-end">
+  <form class="mdr-docs-search" role="search" action="{{ pathto('search') }}" method="get">
+    <label class="mdr-visually-hidden" for="mdr-docs-search">{{ _('Search the documentation') }}</label>
+    <input id="mdr-docs-search" type="search" name="q" placeholder="{{ _('Search') }}" autocomplete="off" />
+  </form>
+  <button type="button" class="mdr-docs-nav-toggle" aria-controls="mdr-docs-nav" aria-expanded="false">{{ _('Contents') }}</button>
+</div>
