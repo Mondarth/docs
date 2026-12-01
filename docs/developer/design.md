@@ -40,6 +40,28 @@ A public set is published at `/<product>/<set>/<version>/`, with `/<product>/<se
 product has a page listing its sets, at `/<product>/`, and the front page lists the products. A set is uploaded, built,
 by its repository's release workflow, with a key that may publish that set alone.
 
+## Publishing a version, at any time
+
+A set's documentation is published apart from its package's release, so that it can be corrected for a version
+already released, or published after the release it belongs to:
+
+When its package is released
+: The repository's release publishes the set's documentation at the new version, as it always does.
+
+Corrections to a version already released
+: Made on a **documentation maintenance branch**, cut from the package's release tag, such as
+  `docs/emma-extension/0.16.x`, so that the documentation still matches that release's code: a fix goes into it by a
+  pull request, often cherry-picked from `dev`. The workflow's manual run, **Publish documentation**, then builds the
+  branch and publishes it as the version, or as each of several versions the fix applies to. Its inputs are the set,
+  the versions, and the ref to build; the version given overrides the one the package's `package.json` names.
+
+Each upload of a version to docs.mondarth.com is a **revision** of it: the newest is served, the earlier ones are
+kept, to roll back to, and a page corrected after its version's first upload says when. An upload for a version not
+yet published adds it, even one older than `latest`; `latest` moves only to a newer version.
+
+Internal sets are not versioned: their GitHub Pages site is their current documentation, published as their
+repository's release publishes it.
+
 ## The page shell
 
 Every page, of every set, is complete static HTML in the shell of Mondarth's other sites: the Sphinx theme's templates
