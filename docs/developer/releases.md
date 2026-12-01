@@ -21,9 +21,11 @@ would be released.
 Once, before the first release:
 
 The release App
-: The release commits and pushes as Mondarth's release GitHub App, as the catalogue's does: install it on this
-  repository, and set the variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY` (Settings >
-  Secrets and variables > Actions). Put the App on the bypass list of the rulesets that protect `main` and `dev`.
+: The release commits and pushes as this repository's own release GitHub App, apart from the catalogue's, so that
+  neither can push to the other's repository. It needs Contents (read and write) and Pull requests (read and write),
+  installed on this repository alone. Its client ID is the variable `RELEASE_APP_CLIENT_ID`, and a private key of it
+  the secret `RELEASE_APP_PRIVATE_KEY` (Settings > Secrets and variables > Actions). Put it on the bypass list of the
+  rulesets that protect `main` and `dev`.
 
 The first tag
 : semantic-release-monorepo releases a package with no tag as `1.0.0`. So each package starts from a `v0.0.0` tag
