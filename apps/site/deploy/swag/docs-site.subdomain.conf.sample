@@ -1,0 +1,22 @@
+## SWAG proxy configuration for docs.mondarth.com.
+##
+## Copy to SWAG's /config/nginx/proxy-confs/docs-site.subdomain.conf, and deploy/nginx/docs-site.locations.conf beside
+## it; set server_name to the site's subdomain; mount the site's storage volume into SWAG at /srv/docs, read-only; and
+## restart SWAG. The site's server must be on SWAG's network, where it answers as docs-site on port 3000.
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+
+    server_name docs.*;
+
+    include /config/nginx/ssl.conf;
+    include /config/nginx/resolver.conf;
+
+    root /srv/docs;
+    # The app's address, through SWAG's resolver: a stopped app's name does not resolve, and its pages are served as
+    # stored.
+    set $docs_app http://docs-site:3000;
+
+    include /config/nginx/proxy-confs/docs-site.locations.conf;
+}

@@ -22,7 +22,8 @@
     "test": "vitest run",
     "migrate": "node build/migrate.js",
     "keys": "node build/keys.js",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:nginx": "vitest run --config vitest.nginx.config.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",

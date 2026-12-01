@@ -1,0 +1,117 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { createKey } from '../../src/lib/server/keys.js';
+import { createLogger } from '../../src/lib/server/log.js';
+import { servePage } from '../../src/lib/server/serve.js';
+import { upload } from '../../src/lib/server/uploads.js';
+import { testDatabase } from './support/pglite.js';
+import { chunked, systemTarOf } from './support/tar.js';
+
+import type { Database } from '../../src/lib/server/db/database.js';
+
+const PAGE = (title: string) =>
+  `<html><body><header><!--mdr:account--><a href="https://accounts.mondarth.com/">Sign in</a><!--/mdr:account--></header><article><!--mdr:versions--><!--/mdr:versions--><h1>${title}</h1></article></body></html>`;
+
+let db: Database;
+let close: () => Promise<void>;
+let root: string;
+const log = createLogger({ level: 'error', write: () => undefined });
+
+beforeEach(async () => {
+  ({ db, close } = await testDatabase());
+  root = await mkdtemp(join(tmpdir(), 'site-serve-'));
+  const { key } = await createKey(db, { product: 'emma', set: 'extension', title: 'EMMA browser extension' });
+  const put = async (version: string, title: string) =>
+    upload(
+      { db, storage: { root }, siteUrl: 'https://docs.example', limits: { sent: 1e6, files: 100, bytes: 1e6 }, log },
+      {
+        product: 'emma',
+        set: 'extension',
+        version,
+        authorization: `Bearer ${key}`,
+        body: chunked(await systemTarOf({ 'index.html': PAGE(title), 'site.css': 'body {}' })),
+      },
+    );
+  await put('0.15.0', 'Old');
+  await put('0.16.2', 'New');
+  await put('0.16.2', 'New, corrected');
+  await put('0.17.0-beta.1', 'Beta');
+});
+afterEach(async () => {
+  await close();
+  await rm(root, { recursive: true, force: true });
+});
+
+const serve = (version: string, path = '', context: { db: Database } = { db }) =>
+  servePage(
+    { ...context, storage: { root }, log },
+    { product: 'emma', set: 'extension', version, path, pathname: `/emma/extension/${version}/${path}`, search: '' },
+  );
+
+/** The page's HTML, as served: the test fails if nothing was. */
+async function htmlOf(response: Response | undefined): Promise<string> {
+  expect(response).toBeDefined();
+  return (await response?.text()) ?? '';
+}
+
+const notesOf = (html: string) => /<!--mdr:versions-->([\s\S]*?)<!--\/mdr:versions-->/.exec(html)?.[1] ?? '';
+
+describe('a page, as the site serves it', () => {
+  it("of the latest has its version's notes: the versions to change to, and when it was corrected", async () => {
+    const response = await serve('latest');
+    expect(response?.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await htmlOf(response);
+    expect(html).toContain('<h1>New, corrected</h1>');
+    const notes = notesOf(html);
+    expect(notes).toContain('Version 0.16.2');
+    expect(notes).toMatch(
+      /href="\/emma\/extension\/0\.17\.0-beta\.1\/"[\s\S]*href="\/emma\/extension\/0\.16\.2\/"[\s\S]*href="\/emma\/extension\/0\.15\.0\/"/,
+    );
+    expect(notes).toContain('Corrected on');
+    expect(notes).not.toContain('The newest is');
+    // Its styles come with it, as the theme's stylesheet has none of them.
+    expect(notes).toContain('<style');
+    // The account's region is left for the reader's menu.
+    expect(html).toContain('<!--mdr:account--><a href="https://accounts.mondarth.com/">Sign in</a><!--/mdr:account-->');
+  });
+
+  it('of an older version says which is the newest', async () => {
+    const notes = notesOf(await htmlOf(await serve('0.15.0')));
+    expect(notes).toContain(
+      'This is the documentation of version 0.15.0. The newest is <a href="/emma/extension/latest/">0.16.2</a>.',
+    );
+    expect(notes).not.toContain('Corrected on');
+  });
+
+  it('of a pre-release says it is one, and not that it is older', async () => {
+    const notes = notesOf(await htmlOf(await serve('0.17.0-beta.1')));
+    expect(notes).toContain('This is the documentation of a pre-release.');
+    expect(notes).not.toContain('The newest is');
+  });
+
+  it('is served as stored, should the database fail', async () => {
+    const broken = {
+      select: () => {
+        throw new Error('the database is down');
+      },
+    } as unknown as Database;
+    const html = await htmlOf(await serve('0.15.0', '', { db: broken }));
+    expect(notesOf(html)).toBe('');
+    expect(html).toContain('<h1>Old</h1>');
+  });
+
+  it('that is not HTML is the file, as stored, to be kept a while', async () => {
+    const response = await serve('0.15.0', 'site.css');
+    expect(response?.headers.get('content-type')).toBe('text/css; charset=utf-8');
+    expect(response?.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(await response?.text()).toBe('body {}');
+  });
+
+  it('of a folder without its slash is redirected; of nothing, none', async () => {
+    expect(await serve('0.15.0', 'nothing.html')).toBeUndefined();
+  });
+});

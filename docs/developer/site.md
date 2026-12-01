@@ -17,6 +17,21 @@ its storage folder, which nginx serves from too.
    `r<n>/`, and its `current` link switched to it; the set's `latest` link moves to it if it is now the newest stable
    version (`src/lib/server/storage.ts`). The answer: `201 {"revision": n, "url": "…"}`.
 
+## Serving
+
+A set's page, `/<product>/<set>/<version or latest>/<path>`, is the stored file of the version's current revision
+(`src/lib/server/pages.ts`): a folder's is its `index.html`, reached with a trailing slash (an address without one is
+redirected to it), and nothing outside the set is found. The app fills the page's versions region
+(`src/lib/server/serve.ts`, `src/lib/components/VersionNotes.svelte`): the version, with the set's others to change
+to, newest first; that a newer version is published, for an older one; that it is a pre-release's; and when it was
+corrected, if it was. Its styles come with it. Should the database fail, the page is served as stored.
+
+nginx (`deploy/nginx/docs-site.locations.conf`, included by SWAG's site, `deploy/swag/docs-site.subdomain.conf.sample`)
+sends a set's pages to the app and, should it not answer, serves them as stored; serves the set's other files (styles,
+scripts, images) itself, from storage; and sends the rest (the front pages, the upload API) to the app. `pnpm
+test:nginx` runs those locations in real nginx, in front of the built app and PostgreSQL, the app answering and
+stopped.
+
 ## Keys
 
 An administrator makes a set's key in the site's container, where it is shown once:
@@ -44,6 +59,8 @@ A set, and its product, are made with its first key: `--title` names a new set, 
 stand-ins.
 
 ## Tests
+
+`pnpm --filter @mondarth/docs-site test:nginx` (after `pnpm build`, with Docker) is the site behind nginx, as above.
 
 `pnpm --filter @mondarth/docs-site test`: the archive reader against what GNU tar writes, in its GNU and pax formats,
 and against archives made to break it (links, devices, paths out of it, names twice, too many files or bytes); the
