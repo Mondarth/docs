@@ -1,0 +1,33 @@
+{
+  "name": "@mondarth/create-docs",
+  "version": "0.0.0",
+  "description": "Adds a documentation set, built with Mondarth's Sphinx theme, to a repository: `pnpm create @mondarth/docs`.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mondarth/docs.git",
+    "directory": "packages/create-docs"
+  },
+  "bin": {
+    "create-docs": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "typecheck:fallback": "tsc6 --noEmit"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,71 @@
+# create-docs
+
+`@mondarth/create-docs` adds a documentation set to a repository, and keeps it up to date. Run from the repository's
+root, where its `package.json` is:
+
+```shell
+pnpm create @mondarth/docs --dir packages/extension/docs
+```
+
+It asks for what it is not given: the set's product and name (its address on docs.mondarth.com,
+`/<product>/<set>/<version>/`), its title, its audience, and the `package.json` whose version it documents. `--yes` asks
+nothing, and takes the defaults; `--help` lists the options.
+
+## What it writes
+
+| File | Whose |
+| --- | --- |
+| `<dir>/mondarth-docs.json`, the set's manifest | the set's: written once |
+| `<dir>/conf.py`: `configure(globals())`, from the theme | the set's: written once |
+| `<dir>/index.md`, the first page | the set's: written once |
+| `<dir>/compose.yaml`: the toolchain image, `ghcr.io/mondarth/sphinx:0` | generated |
+| `<dir>/.gitignore`: the build | generated |
+| `.github/workflows/docs-<product>-<set>.yml` | generated |
+| `package.json` scripts: `docs:<name>:dev`, `docs:<name>:build`, `docs:<name>:check` | generated |
+| `package.json` devDependency: `@mondarth/create-docs` | added once |
+| `<dir>/.create-docs-lock.json`: what it wrote, and how the set is laid out | create-docs' own |
+
+The scripts' name is the set's, unless another set's scripts have it, when it is the product's and the set's
+(`docs:aide-extension:build`); `--name` chooses it.
+
+## Bringing a set up to date
+
+`pnpm exec create-docs --dir <dir>` writes the generated files again, as the installed create-docs writes them: its
+devDependency, which Dependabot keeps up to date, says which. What the set owns is never written again. A generated
+file changed by hand since create-docs last wrote it is kept, and the difference shown, and create-docs exits `1`;
+`--force` replaces it.
+
+## Publishing
+
+The set's workflow builds it on each pull request that changes it, and publishes it:
+
+Public sets, to docs.mondarth.com
+: At each release of the package it documents, as the release's tag is pushed (`<package>-v<version>`, or
+  `v<version>` for the repository's own `package.json`; `--tag-prefix` chooses), or as the repository's release
+  workflow calls the set's (`uses: ./.github/workflows/docs-<product>-<set>.yml`, `secrets: inherit`): a tag pushed
+  with the default `GITHUB_TOKEN` starts no workflow. By hand, **Run workflow** publishes any versions, from any branch,
+  tag or commit: a correction, from the set's maintenance branch ({doc}`design`), or a release's documentation
+  published after it.
+
+Internal sets, to the repository's GitHub Pages
+: At each push to their branch (`main`; `--branch` chooses) that changes the set or the package it documents, and by
+  hand. Their site is their current documentation alone.
+
+## The one step on GitHub
+
+Publishing needs one thing only the repository's maintainer can do, which create-docs says when it writes the set, and
+`pnpm docs:<name>:check` checks, with the GitHub CLI:
+
+- **A public set:** its upload key for docs.mondarth.com, as the repository secret `MONDARTH_DOCS_KEY`
+  (`gh secret set MONDARTH_DOCS_KEY`). Each key may publish its own set alone.
+- **An internal set:** Settings > Pages > Source: **GitHub Actions**, and the `github-pages` environment open to the
+  branch that publishes it (Settings > Environments > github-pages > Deployment branches and tags): turning Pages on
+  allows the default branch alone.
+
+## Developing create-docs
+
+`packages/create-docs`, TypeScript built into `dist/` (`pnpm --filter @mondarth/create-docs build`). Its tests write
+sets into temporary repositories, check the setup against a stand-in GitHub CLI, and upload to a stand-in
+docs.mondarth.com (`pnpm --filter @mondarth/create-docs test`). CI's Documentation job writes a public and an internal
+set into a new repository, reads their workflows with actionlint and shellcheck, and builds the public one with the
+toolchain image it has just built.
