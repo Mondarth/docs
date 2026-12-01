@@ -40,6 +40,20 @@ A public set is published at `/<product>/<set>/<version>/`, with `/<product>/<se
 product has a page listing its sets, at `/<product>/`, and the front page lists the products. A set is uploaded, built,
 by its repository's release workflow, with a key that may publish that set alone.
 
+### Serving a page
+
+A page is the documentation as uploaded, with the reader's place in Mondarth: docs.mondarth.com's app serves each
+HTML page, putting the reader's account menu (`@mondarth/ui`'s `UserMenu`, from the session every Mondarth site shares),
+and the notes on the page's version, into the regions the theme leaves for them ({doc}`theme`). nginx serves
+everything else (styles, scripts, images) from the stored files, and, when the app does not answer, the HTML pages too,
+as stored: the way to sign in, and no notes. So the documentation stays up while the app is down.
+
+A set's versions are kept as revisions, `<product>/<set>/<version>/r<n>/`, a version's `current` and a set's `latest`
+each a link, switched at once to a new revision, or back to an earlier one. `latest` is the newest version without a
+pre-release part: pre-releases are published, listed and marked, but never `latest`. The site keeps its records (sets,
+versions, revisions, the keys' hashes) in its own PostgreSQL database. An administrator makes a set's upload key with a
+command in the site's container, `node build/keys.js create <product>/<set>`, shown once; signed-in owners will make their own.
+
 ## Publishing a version, at any time
 
 A set's documentation is published apart from its package's release, so that it can be corrected for a version

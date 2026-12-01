@@ -12,5 +12,8 @@ home_url = "https://docs.mondarth.com/"
 home_label = "Mondarth Docs: home"
 # The footer's links, as [label, URL] pairs.
 footer_links = []
+# Where a reader signs in, shown in the header as a page is stored (a public set's: Mondarth's accounts); none, for no
+# way to sign in. docs.mondarth.com puts the reader's own menu in its place as it serves the page.
+sign_in_url = ""
 # How deep the navigation's contents go.
 navigation_depth = "3"

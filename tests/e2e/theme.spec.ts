@@ -31,6 +31,8 @@ test('a page is in the Mondarth shell: the documentation brand, the skip link, a
   for (const label of ['Source', 'Terms', 'Privacy'])
     await expect(footer.getByRole('link', { name: label })).toBeVisible();
   await expect(footer).toContainText('Version dev');
+  // This documentation is an internal set's: no way to sign in, as it is published to GitHub Pages.
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -45,6 +45,8 @@ jobs:
         run: pnpm typecheck
       - name: Typecheck (TypeScript 6 fallback)
         run: pnpm typecheck:fallback
+      - name: svelte-check (the site's components)
+        run: pnpm --filter @mondarth/docs-site check
 
   lint:
     name: Lint
@@ -65,6 +67,13 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Tests
         run: pnpm test
+      # SvelteKit checks the environment as it analyses the build: these stand in, as the server reads its own.
+      - name: Build the site
+        run: pnpm --filter @mondarth/docs-site build
+        env:
+          DATABASE_URL: postgres://build:build@localhost:5432/build
+          SITE_URL: https://docs.example.org
+          STORAGE_DIR: /srv/docs
 
   docs:
     name: Documentation
@@ -95,6 +104,8 @@ jobs:
           docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
           DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
           grep -q 'v1.2.3' docs/_build/html/index.html
+          # A public set's page offers the way to sign in, in the region docs.mondarth.com fills in.
+          grep -q '<!--mdr:account--><a [^>]*href="https://accounts.mondarth.com/"' docs/_build/html/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
@@ -121,7 +132,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: documentation
           path: docs/_build/html
@@ -134,11 +145,47 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
+  # docs.mondarth.com as deployed: its nginx locations, in real nginx, in front of the built site and PostgreSQL, the
+  # site answering and stopped (apps/site/tests/nginx).
+  site-nginx:
+    name: Site behind nginx
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the site
+        run: pnpm --filter @mondarth/docs-site build
+        env:
+          DATABASE_URL: postgres://build:build@localhost:5432/build
+          SITE_URL: https://docs.example.org
+          STORAGE_DIR: /srv/docs
+      - name: Test it behind nginx
+        run: pnpm --filter @mondarth/docs-site test:nginx
+
+  # The site's image, as its release builds it, for this runner's platform alone: a Dockerfile that no longer builds fails
+  # here, not at a release.
+  site-image:
+    name: Site image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: false
+          cache-from: type=gha,scope=site-image
+          cache-to: type=gha,scope=site-image,mode=max
+
   # The one check a ruleset requires: every job above passed.
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [commits, typecheck, lint, unit, docs, e2e]
+    needs: [commits, typecheck, lint, unit, docs, e2e, site-nginx, site-image]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, or was skipped

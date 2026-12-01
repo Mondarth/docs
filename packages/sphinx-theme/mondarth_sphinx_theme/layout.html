@@ -21,6 +21,8 @@
     {{ toctree(maxdepth=theme_navigation_depth|int, collapse=True, titles_only=True, includehidden=True) }}
   </nav>
   <article class="mdr-docs-body">
+    {#- The notes on the page's version, which docs.mondarth.com writes as it serves it: none, as stored. #}
+    <!--mdr:versions--><!--/mdr:versions-->
     {% block body %}{% endblock %}
     {%- if prev or next %}
     <nav class="mdr-docs-pager" aria-label="{{ _('Pages') }}">

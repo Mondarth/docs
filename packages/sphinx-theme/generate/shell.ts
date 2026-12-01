@@ -3,7 +3,7 @@
  * own values go, cut where the page's content goes into what comes before it and what comes after, and its markers
  * turned into Jinja.
  */
-import { JINJA, MARKERS } from './markers.ts';
+import { JINJA, MARKERS, REGIONS } from './markers.ts';
 
 /** The shell, as the two templates that frame a page, and the styles its components bring. */
 export interface ShellTemplates {
@@ -21,7 +21,7 @@ export interface ShellTemplates {
  */
 export function toTemplates(html: string): ShellTemplates {
   // Svelte's marks for hydration mean nothing to a static page.
-  let shell = html.replace(/<!--(?:\[-?\d*|\]|!|)-->/g, '');
+  let shell = html.replace(/<!--(?:\[!?-?\d*|\]|!|)-->/g, '');
 
   // The footer's one link, in a loop over the site's links.
   const link = new RegExp(
@@ -33,6 +33,14 @@ export function toTemplates(html: string): ShellTemplates {
   // The header's end, where the theme adds its own: the search, and the navigation's toggle.
   if (!shell.includes(MARKERS.headerEnd)) throw new Error('The rendered shell has no end to its header');
   shell = shell.replace(MARKERS.headerEnd, '{%- include "header-end.html" %}');
+
+  // The account's region: the way to sign in, where the set has one (a public set's), for the site to replace.
+  for (const marker of [MARKERS.accountStart, MARKERS.accountEnd]) {
+    if (!shell.includes(marker)) throw new Error("The rendered shell has no account's region");
+  }
+  shell = shell
+    .replace(MARKERS.accountStart, `${REGIONS.account.start}{%- if theme_sign_in_url %}`)
+    .replace(MARKERS.accountEnd, `{%- endif %}${REGIONS.account.end}`);
 
   for (const [key, jinja] of Object.entries(JINJA)) {
     const marker = MARKERS[key as keyof typeof JINJA];

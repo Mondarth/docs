@@ -6,6 +6,8 @@
 design
 theme
 create-docs
+site
+deploy
 releases
 setup
 ```
