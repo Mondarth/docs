@@ -56,8 +56,11 @@ Internal sets, to the repository's GitHub Pages
 Publishing needs one thing only the repository's maintainer can do, which create-docs says when it writes the set, and
 `pnpm docs:<name>:check` checks, with the GitHub CLI:
 
-- **A public set:** its upload key for docs.mondarth.com, as the repository secret `MONDARTH_DOCS_KEY`
-  (`gh secret set MONDARTH_DOCS_KEY`). Each key may publish its own set alone.
+- **A public set:** its upload key for docs.mondarth.com, as a repository secret of its own, named for the set:
+  `MONDARTH_DOCS_KEY_<PRODUCT>_<SET>`, such as `MONDARTH_DOCS_KEY_EMMA_EXTENSION` (`gh secret set
+  MONDARTH_DOCS_KEY_EMMA_EXTENSION`). Each key may publish its own set alone, so a repository with several public sets,
+  such as EMMA's extension and module, keeps a key for each; its workflow gives `create-docs publish` its own, as the
+  environment variable `MONDARTH_DOCS_KEY`.
 - **An internal set:** Settings > Pages > Source: **GitHub Actions**, and the `github-pages` environment open to the
   branch that publishes it (Settings > Environments > github-pages > Deployment branches and tags): turning Pages on
   allows the default branch alone.

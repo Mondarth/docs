@@ -29,10 +29,15 @@ describe('checking a set is ready to publish', () => {
     const present = await check(
       PUBLIC,
       'main',
-      ghAnswering({ ...signedIn, 'secret list': 'OTHER\nMONDARTH_DOCS_KEY' }),
+      ghAnswering({ ...signedIn, 'secret list': 'OTHER\nMONDARTH_DOCS_KEY_EMMA_EXTENSION' }),
     );
-    expect(present).toEqual([{ ok: true, message: 'The upload key is set (MONDARTH_DOCS_KEY)' }]);
-    const missing = await check(PUBLIC, 'main', ghAnswering({ ...signedIn, 'secret list': 'OTHER' }));
+    expect(present).toEqual([{ ok: true, message: 'The upload key is set (MONDARTH_DOCS_KEY_EMMA_EXTENSION)' }]);
+    // Another set's key, or the one name every set once shared, is not this set's.
+    const missing = await check(
+      PUBLIC,
+      'main',
+      ghAnswering({ ...signedIn, 'secret list': 'MONDARTH_DOCS_KEY\nMONDARTH_DOCS_KEY_EMMA_MODULE' }),
+    );
     expect(missing[0]?.ok).toBe(false);
   });
 
@@ -80,7 +85,7 @@ describe('checking a set is ready to publish', () => {
   });
 
   it('says the one step each audience needs', () => {
-    expect(setupStep(PUBLIC, 'main')).toContain('gh secret set MONDARTH_DOCS_KEY');
+    expect(setupStep(PUBLIC, 'main')).toContain('gh secret set MONDARTH_DOCS_KEY_EMMA_EXTENSION');
     expect(setupStep(INTERNAL, 'release')).toContain('make sure release may deploy');
   });
 });

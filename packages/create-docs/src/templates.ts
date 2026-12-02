@@ -22,8 +22,16 @@ export const ACTIONS = {
   deployPages: 'actions/deploy-pages@v5',
 } as const;
 
-/** The secret a public set's upload key is kept in. */
-export const KEY_SECRET = 'MONDARTH_DOCS_KEY';
+/** The environment variable `create-docs publish` reads a set's upload key from. */
+export const KEY_VARIABLE = 'MONDARTH_DOCS_KEY';
+
+/**
+ * The repository secret a public set's upload key is kept in: its own, named for it, as a key uploads its own set alone
+ * and a repository may hold several sets, such as `MONDARTH_DOCS_KEY_EMMA_EXTENSION` for emma/extension.
+ */
+export function keySecretOf(manifest: Pick<Manifest, 'product' | 'set'>): string {
+  return `${KEY_VARIABLE}_${manifest.product}_${manifest.set}`.toUpperCase().replaceAll('-', '_');
+}
 
 /** How a set is laid out in its repository: what its generated files are written from, beside its manifest. */
 export interface SetLayout {
@@ -185,7 +193,7 @@ on:
         type: string
         default: ''
     secrets:
-      ${KEY_SECRET}:
+      ${keySecretOf(manifest)}:
         required: true
   workflow_dispatch:
     inputs:
@@ -219,7 +227,7 @@ ${setupSteps()}
           done
         env:
           VERSIONS: \${{ inputs.versions }}
-          ${KEY_SECRET}: \${{ secrets.${KEY_SECRET} }}
+          ${KEY_VARIABLE}: \${{ secrets.${keySecretOf(manifest)} }}
 `;
 }
 
