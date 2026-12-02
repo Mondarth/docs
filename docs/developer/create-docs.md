@@ -28,6 +28,13 @@ nothing, and takes the defaults; `--help` lists the options.
 The scripts' name is the set's, unless another set's scripts have it, when it is the product's and the set's
 (`docs:aide-extension:build`); `--name` chooses it.
 
+## What git does not keep
+
+A set's pages may need what git does not keep, as EMMA's extension guide needs the store screenshots its releases
+carry. The repository's own script `docs:<name>:prepare`, if it has one, fetches or makes it: the set's build and
+preview scripts run it first, and its workflow before every build, with the workflow's `GITHUB_TOKEN` as `GH_TOKEN`, for
+the GitHub CLI. create-docs writes no such script: it is the repository's.
+
 ## Bringing a set up to date
 
 `pnpm exec create-docs --dir <dir>` writes the generated files again, as the installed create-docs writes them: its
