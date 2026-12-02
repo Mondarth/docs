@@ -1,3 +1,10 @@
+## [@mondarth/create-docs-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.2.0...@mondarth/create-docs-v0.3.0) (2026-12-02)
+
+### Features
+
+* **create-docs:** leave an internal set to its repository to publish ([580a62c](https://github.com/Mondarth/docs/commit/580a62c88002c0a0a79e65248cee6cdd7002d849))
+* **create-docs:** run a repository's prepare script before each build ([e355154](https://github.com/Mondarth/docs/commit/e35515422c9e71a98c22a28a19daef44d4f95435))
+
 ## [@mondarth/create-docs-v0.2.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.1.0...@mondarth/create-docs-v0.2.0) (2026-12-02)
 
 ### Features
