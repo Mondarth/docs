@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/sphinx-theme",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Mondarth's Sphinx theme: MyST documentation in the Mondarth design language, its pages in the Mondarth shell, rendered from @mondarth/ui. Released as the toolchain image, ghcr.io/mondarth/sphinx.",
   "license": "MIT",

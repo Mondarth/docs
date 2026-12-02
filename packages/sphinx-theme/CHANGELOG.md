@@ -1,3 +1,9 @@
+## [@mondarth/sphinx-theme-v0.4.0](https://github.com/Mondarth/docs/compare/@mondarth/sphinx-theme-v0.3.0...@mondarth/sphinx-theme-v0.4.0) (2026-12-02)
+
+### Features
+
+* **sphinx-theme:** install sphinx-design and sphinxcontrib-youtube ([e9e15ba](https://github.com/Mondarth/docs/commit/e9e15ba5b4d5bd455d938b72d9f229901d49253a))
+
 ## [@mondarth/sphinx-theme-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/sphinx-theme-v0.2.0...@mondarth/sphinx-theme-v0.3.0) (2026-12-01)
 
 ### Features
