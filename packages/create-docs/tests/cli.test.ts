@@ -48,7 +48,7 @@ describe('create-docs', () => {
     });
     expect(await read(root, '.github/workflows/docs-emma-extension.yml')).toContain("'@mondarth/emma-extension-v*'");
     expect(io.text()).toContain('pnpm docs:extension:dev');
-    expect(io.text()).toContain('gh secret set MONDARTH_DOCS_KEY');
+    expect(io.text()).toContain('gh secret set MONDARTH_DOCS_KEY_EMMA_EXTENSION');
     expect(io.text()).toContain('✗ The GitHub CLI is needed');
   });
 
@@ -111,6 +111,40 @@ describe('create-docs', () => {
     expect(scripts['docs:aide-extension:build']).toContain('-f docs/compose.yaml');
   });
 
+  it("gives each public set of a repository its own key, as EMMA's extension and module, beside internal docs", async () => {
+    const root = await repository({
+      'packages/module/package.json': `${JSON.stringify({ name: '@mondarth/emma-module', version: '0.16.0' })}\n`,
+    });
+    await main([...PUBLIC_SET, '--yes', '--no-check'], ioIn(root));
+    await main(
+      [
+        '--dir',
+        'packages/module/docs',
+        '--product',
+        'emma',
+        '--set',
+        'module',
+        '--title',
+        'EMMA module',
+        '--yes',
+        '--no-check',
+      ],
+      ioIn(root),
+    );
+    await main(
+      ['--dir', 'docs', '--product', 'emma', '--set', 'developer', '--audience', 'internal', '--yes', '--no-check'],
+      ioIn(root),
+    );
+
+    const extension = await read(root, '.github/workflows/docs-emma-extension.yml');
+    const module = await read(root, '.github/workflows/docs-emma-module.yml');
+    expect(extension).toContain('secrets.MONDARTH_DOCS_KEY_EMMA_EXTENSION');
+    expect(extension).toContain("'@mondarth/emma-extension-v*'");
+    expect(module).toContain('secrets.MONDARTH_DOCS_KEY_EMMA_MODULE');
+    expect(module).toContain("'@mondarth/emma-module-v*'");
+    expect(await read(root, '.github/workflows/docs-emma-developer.yml')).not.toContain('MONDARTH_DOCS_KEY');
+  });
+
   it('exits 1 when it kept what was changed by hand', async () => {
     const root = await repository();
     await main([...PUBLIC_SET, '--yes', '--no-check'], ioIn(root));
@@ -134,7 +168,11 @@ describe('create-docs', () => {
     const root = await repository();
     await main([...PUBLIC_SET, '--yes', '--no-check'], ioIn(root));
     const ready: Gh = args =>
-      Promise.resolve({ ok: true, stdout: args[0] === 'secret' ? 'MONDARTH_DOCS_KEY' : 'Mondarth/EMMA', stderr: '' });
+      Promise.resolve({
+        ok: true,
+        stdout: args[0] === 'secret' ? 'MONDARTH_DOCS_KEY_EMMA_EXTENSION' : 'Mondarth/EMMA',
+        stderr: '',
+      });
     expect(await main(['check', '--dir', 'packages/extension/docs'], ioIn(root))).toBe(1);
     expect(await main(['check', '--dir', 'packages/extension/docs'], ioIn(root, { gh: ready }))).toBe(0);
   });

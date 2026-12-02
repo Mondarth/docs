@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { CreateDocsError } from './errors.js';
 import type { Manifest } from './manifest.js';
-import { KEY_SECRET } from './templates.js';
+import { KEY_VARIABLE, keySecretOf } from './templates.js';
 import { checkedVersion } from './version.js';
 
 /**
@@ -72,7 +72,7 @@ async function refusal(response: Response, manifest: Manifest): Promise<string> 
   }
   switch (response.status) {
     case 401:
-      return `docs.mondarth.com refused the key${said}. Is ${KEY_SECRET} the key for ${set}?`;
+      return `docs.mondarth.com refused the key${said}. Is ${keySecretOf(manifest)} the key for ${set}?`;
     case 403:
       return `The key may not publish ${set}${said}: it is another set's`;
     case 413:
@@ -93,7 +93,7 @@ export async function publish(options: PublishOptions): Promise<Published> {
   if (key === undefined || key === '') {
     throw new CreateDocsError(
       `No upload key: add ${manifest.product}/${manifest.set}'s key for docs.mondarth.com as the repository secret` +
-        ` ${KEY_SECRET}, and pass it to this step as the environment variable ${KEY_SECRET}`,
+        ` ${keySecretOf(manifest)}, and pass it to this step as the environment variable ${KEY_VARIABLE}`,
     );
   }
   try {

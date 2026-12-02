@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 
 import type { Manifest } from './manifest.js';
-import { KEY_SECRET } from './templates.js';
+import { keySecretOf } from './templates.js';
 
 /**
  * Checks that a set's repository is set up to publish it: the one step each audience needs, which only its
@@ -33,7 +33,7 @@ export function setupStep(manifest: Manifest, branch: string): string {
     ? `In the repository's Settings > Pages, set Source to GitHub Actions. Then, in Settings > Environments >` +
         ` github-pages > Deployment branches and tags, make sure ${branch} may deploy.`
     : `Add the upload key for ${manifest.product}/${manifest.set} on docs.mondarth.com as the repository secret` +
-        ` ${KEY_SECRET}: \`gh secret set ${KEY_SECRET}\`, and paste the key.`;
+        ` ${keySecretOf(manifest)}: \`gh secret set ${keySecretOf(manifest)}\`, and paste the key.`;
 }
 
 /** Whether the branch is one a deployment branch policy's name, a branch name or a pattern of `*`s, allows. */
@@ -101,16 +101,16 @@ async function checkPages(run: Gh, repo: string, branch: string): Promise<Findin
   return findings;
 }
 
-async function checkKey(run: Gh, repo: string): Promise<Finding[]> {
+async function checkKey(run: Gh, repo: string, secret: string): Promise<Finding[]> {
   const secrets = await run(['secret', 'list', '--repo', repo, '--json', 'name', '--jq', '.[].name']);
   if (!secrets.ok) {
     return [
       { ok: false, message: `Cannot list the repository's secrets: ${secrets.stderr || 'gh secret list failed'}` },
     ];
   }
-  return secrets.stdout.split('\n').includes(KEY_SECRET)
-    ? [{ ok: true, message: `The upload key is set (${KEY_SECRET})` }]
-    : [{ ok: false, message: `The upload key is not set: ${KEY_SECRET} is not among the repository's secrets` }];
+  return secrets.stdout.split('\n').includes(secret)
+    ? [{ ok: true, message: `The upload key is set (${secret})` }]
+    : [{ ok: false, message: `The upload key is not set: ${secret} is not among the repository's secrets` }];
 }
 
 /** Checks the set's repository is set up to publish it, as its audience requires. */
@@ -129,5 +129,7 @@ export async function check(manifest: Manifest, branch: string, run: Gh = gh): P
   if (!repo.ok || repo.stdout === '') {
     return [{ ok: false, message: 'This is not a GitHub repository the GitHub CLI knows: push it to GitHub first' }];
   }
-  return manifest.audience === 'internal' ? checkPages(run, repo.stdout, branch) : checkKey(run, repo.stdout);
+  return manifest.audience === 'internal'
+    ? checkPages(run, repo.stdout, branch)
+    : checkKey(run, repo.stdout, keySecretOf(manifest));
 }

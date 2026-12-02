@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
-import { ACTIONS, KEY_SECRET, workflowYaml } from '../src/templates.js';
+import { ACTIONS, KEY_VARIABLE, keySecretOf, workflowYaml } from '../src/templates.js';
 import { INTERNAL, PUBLIC, layoutOf } from './fixtures.js';
 
 interface Step {
@@ -49,7 +49,7 @@ describe("a public set's workflow", () => {
     expect(workflow.on.push?.tags).toEqual(['@mondarth/emma-extension-v*']);
     expect(Object.keys(workflow.on.workflow_dispatch?.inputs ?? {})).toEqual(['versions', 'ref']);
     expect(Object.keys(workflow.on.workflow_call?.inputs ?? {})).toEqual(['versions', 'ref']);
-    expect(workflow.on.workflow_call?.secrets).toHaveProperty(KEY_SECRET);
+    expect(workflow.on.workflow_call?.secrets).toEqual({ MONDARTH_DOCS_KEY_EMMA_EXTENSION: { required: true } });
     expect(workflow.jobs.publish?.if).toBe("github.event_name != 'pull_request'");
     expect(publish[0]?.with?.ref).toBe('${{ inputs.ref || github.ref }}');
   });
@@ -59,7 +59,20 @@ describe("a public set's workflow", () => {
       'versions="${VERSIONS:-$(pnpm exec create-docs version --dir packages/extension/docs)}"',
     );
     expect(run?.run).toContain('DOCS_VERSION="${version}"');
-    expect(run?.env).toEqual({ VERSIONS: '${{ inputs.versions }}', [KEY_SECRET]: `\${{ secrets.${KEY_SECRET} }}` });
+    expect(run?.env).toEqual({
+      VERSIONS: '${{ inputs.versions }}',
+      [KEY_VARIABLE]: '${{ secrets.MONDARTH_DOCS_KEY_EMMA_EXTENSION }}',
+    });
+  });
+});
+
+describe("a public set's key", () => {
+  it('is a secret of its own, named for the set, so that a repository may hold several', () => {
+    expect(keySecretOf({ product: 'emma', set: 'extension' })).toBe('MONDARTH_DOCS_KEY_EMMA_EXTENSION');
+    expect(keySecretOf({ product: 'emma', set: 'module' })).toBe('MONDARTH_DOCS_KEY_EMMA_MODULE');
+    expect(keySecretOf({ product: 'fvtt-catalogue', set: 'user-guide' })).toBe(
+      'MONDARTH_DOCS_KEY_FVTT_CATALOGUE_USER_GUIDE',
+    );
   });
 });
 

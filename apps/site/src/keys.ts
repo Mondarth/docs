@@ -36,7 +36,10 @@ export async function run(db: Database, argv: string[], out: (line: string) => v
         ...(values['product-title'] === undefined ? {} : { productTitle: values['product-title'] }),
         ...(values.note === undefined ? {} : { note: values.note }),
       });
-      out(`A key for ${target}, prefix ${prefix}. It is shown this once: keep it as the set's MONDARTH_DOCS_KEY.`);
+      const secret = `MONDARTH_DOCS_KEY_${target ?? ''}`.toUpperCase().replaceAll(/[-/]/g, '_');
+      out(
+        `A key for ${target}, prefix ${prefix}. It is shown this once: keep it as its repository's secret ${secret}.`,
+      );
       out(key);
       return 0;
     }
