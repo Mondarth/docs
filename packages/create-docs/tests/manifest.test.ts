@@ -17,6 +17,12 @@ describe('a manifest', () => {
     }
   });
 
+  it('refuses a title its workflow could not hold: more than one line, or an expression', () => {
+    expect(problemsOf({ ...PUBLIC, title: 'One\nTwo' }).join()).toContain('one line');
+    expect(problemsOf({ ...PUBLIC, title: 'Docs ${{ secrets.X }}' }).join()).toContain('${{');
+    expect(problemsOf({ ...PUBLIC, title: "EMMA: the extension's guide" })).toEqual([]);
+  });
+
   it('names the file when it cannot be used', () => {
     expect(() => parseManifest('{', 'docs/mondarth-docs.json')).toThrow(CreateDocsError);
     expect(() => parseManifest('[]', 'docs/mondarth-docs.json')).toThrow(

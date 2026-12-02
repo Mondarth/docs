@@ -42,6 +42,10 @@ export function problemsOf(value: unknown): string[] {
     }
   }
   if (typeof value.title !== 'string' || value.title.trim() === '') problems.push('"title" must be the set\'s title');
+  // It is written into the set's workflow: one line, and nothing GitHub Actions would take for an expression.
+  else if (/[\r\n]/.test(value.title) || value.title.includes('${{')) {
+    problems.push('"title" must be one line, without "${{"');
+  }
   if (!AUDIENCES.includes(value.audience as Audience)) problems.push('"audience" must be "public" or "internal"');
   for (const key of ['author', 'source'] as const) {
     if (key in value && typeof value[key] !== 'string') problems.push(`"${key}" must be text`);
