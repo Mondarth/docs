@@ -1,3 +1,14 @@
+## [@mondarth/create-docs-v0.4.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.3.0...@mondarth/create-docs-v0.4.0) (2026-12-02)
+
+### Features
+
+* **create-docs:** take a set's version from any JSON file with one ([70c64f6](https://github.com/Mondarth/docs/commit/70c64f65a808705a5d1a4e4d412b9188369c7a8a))
+
+### Bug Fixes
+
+* **create-docs:** ask an internal set for no tags it never uses ([10622cd](https://github.com/Mondarth/docs/commit/10622cd968db09fc5d8b82dfe06e6fd2221ae955))
+* **create-docs:** quote the set's title in its workflow ([f9ac9ff](https://github.com/Mondarth/docs/commit/f9ac9ffff4c3c80eaa12723651a623b33994af6a))
+
 ## [@mondarth/create-docs-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.2.0...@mondarth/create-docs-v0.3.0) (2026-12-02)
 
 ### Features
