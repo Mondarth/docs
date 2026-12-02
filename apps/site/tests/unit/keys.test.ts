@@ -64,6 +64,7 @@ describe('the keys command', () => {
     expect(await run(db, ['create', 'emma/extension', '--title', 'EMMA browser extension', '--note', 'CI'], out)).toBe(
       0,
     );
+    expect(lines[0]).toContain("keep it as its repository's secret MONDARTH_DOCS_KEY_EMMA_EXTENSION.");
     expect(lines[1]).toMatch(KEY);
     const prefix = /prefix ([0-9a-f]+)/.exec(lines[0] ?? '')?.[1] ?? '';
 
