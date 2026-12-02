@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/docs-site",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "docs.mondarth.com: Mondarth's documentation, each set's versions as uploaded by its repository, in the Mondarth shell.",
   "author": "Ulenar of Mondarth",

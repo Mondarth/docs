@@ -1,3 +1,9 @@
+## [@mondarth/docs-site-v0.1.1](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.1.0...@mondarth/docs-site-v0.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **docs-site:** name the secret a new key is kept in, for its set ([85ace94](https://github.com/Mondarth/docs/commit/85ace94cdf652a5ea165934483e5bdc3385f56db))
+
 ## [@mondarth/docs-site-v0.1.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.0.0...@mondarth/docs-site-v0.1.0) (2026-12-01)
 
 ### Features
