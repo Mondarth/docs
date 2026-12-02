@@ -8,7 +8,8 @@ pnpm create @mondarth/docs --dir packages/extension/docs
 ```
 
 It asks for what it is not given: the set's product and name (its address on docs.mondarth.com,
-`/<product>/<set>/<version>/`), its title, its audience, and the `package.json` whose version it documents. `--yes` asks
+`/<product>/<set>/<version>/`), its title, its audience, and the JSON file with the version it documents: the package's `package.json`, or a Foundry VTT
+module's `module.json`, whose releases' tags it is then told (`--tag-prefix`). `--yes` asks
 nothing, and takes the defaults; `--help` lists the options.
 
 ## What it writes

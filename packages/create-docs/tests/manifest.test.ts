@@ -23,6 +23,11 @@ describe('a manifest', () => {
     expect(problemsOf({ ...PUBLIC, title: "EMMA: the extension's guide" })).toEqual([]);
   });
 
+  it("takes its version from any JSON file, such as a module's module.json", () => {
+    expect(problemsOf({ ...PUBLIC, version: { from: 'packages/module/module.json' } })).toEqual([]);
+    expect(problemsOf({ ...PUBLIC, version: { from: 'VERSION' } }).join()).toContain('"version"');
+  });
+
   it('names the file when it cannot be used', () => {
     expect(() => parseManifest('{', 'docs/mondarth-docs.json')).toThrow(CreateDocsError);
     expect(() => parseManifest('[]', 'docs/mondarth-docs.json')).toThrow(

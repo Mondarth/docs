@@ -37,7 +37,7 @@ Options:
   --set <name>           the set (extension)
   --title <title>        its title
   --audience <audience>  public (docs.mondarth.com) or internal (the repository's GitHub Pages)
-  --version-from <path>  the package.json whose version it documents
+  --version-from <path>  the JSON file with the version it documents: a package.json, or a module.json
   --source <url>         its source, linked from its footer
   --author <name>        its author (Mondarth)
   --name <name>          its scripts' name: docs:<name>:build (the set's)
@@ -147,7 +147,7 @@ async function newManifest(io: Io, values: Values, dir: string): Promise<Manifes
     io,
     values,
     values['version-from'],
-    'The package.json whose version it documents',
+    'The JSON file with the version it documents (a package.json, or a module.json)',
     fromFallback,
   );
   const source = values.source ?? (await originUrl(io.cwd));
@@ -218,7 +218,11 @@ async function create(io: Io, values: Values): Promise<number> {
     manifest,
     dir,
     name,
-    tagPrefix: values['tag-prefix'] ?? lock?.layout.tagPrefix ?? tagPrefixOf(manifest.version.from, documented.name),
+    // The tags that publish a public set; an internal set is published from its branch, and has none.
+    tagPrefix:
+      values['tag-prefix'] ??
+      lock?.layout.tagPrefix ??
+      (manifest.audience === 'public' ? tagPrefixOf(manifest.version.from, documented.name) : ''),
     branch: values.branch ?? lock?.layout.branch ?? 'main',
     publish: publisherOf(values.publish ?? lock?.layout.publish ?? 'workflow'),
   };
