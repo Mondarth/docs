@@ -51,6 +51,10 @@ Internal sets, to the repository's GitHub Pages
 : At each push to their branch (`main`; `--branch` chooses) that changes the set or the package it documents, and by
   hand. Their site is their current documentation alone.
 
+  A repository whose Pages site holds more than the set, as the catalogue's holds its Storybooks beside its
+  documentation, publishes it itself: `--publish self` leaves it so, the set's workflow building it on pull requests
+  alone, and the repository's own workflow building it as `pnpm docs:<name>:build` does, into the site it publishes.
+
 ## The one step on GitHub
 
 Publishing needs one thing only the repository's maintainer can do, which create-docs says when it writes the set, and

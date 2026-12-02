@@ -19,7 +19,7 @@ import {
 } from './manifest.js';
 import { SITE, publish } from './publish.js';
 import { type Report, readLock, scaffold } from './scaffold.js';
-import { KEY_VARIABLE, type SetLayout } from './templates.js';
+import { KEY_VARIABLE, PUBLISHERS, type Publisher, type SetLayout } from './templates.js';
 import { documentedPackage, tagPrefixOf } from './version.js';
 
 const HELP = `Adds a documentation set, built with Mondarth's Sphinx theme, to the repository, or brings it up to date.
@@ -43,6 +43,8 @@ Options:
   --name <name>          its scripts' name: docs:<name>:build (the set's)
   --tag-prefix <prefix>  the start of the package's release tags, which publish a public set (<package>-v)
   --branch <branch>      the branch whose pushes publish an internal set (main)
+  --publish <who>        who publishes an internal set to GitHub Pages: its workflow (workflow), or the repository
+                         itself (self), whose Pages site holds more than the set; its workflow then only builds it
   --force                replace what was changed by hand in the files it generates
   --yes                  ask nothing: what is not given takes its default
   --no-check             do not check the repository's setup afterwards
@@ -106,6 +108,7 @@ const OPTIONS = {
   name: { type: 'string' },
   'tag-prefix': { type: 'string' },
   branch: { type: 'string' },
+  publish: { type: 'string' },
   version: { type: 'string' },
   force: { type: 'boolean', default: false },
   yes: { type: 'boolean', default: false },
@@ -165,6 +168,14 @@ async function newManifest(io: Io, values: Values, dir: string): Promise<Manifes
   return manifest;
 }
 
+/** Who publishes the set, as given: a CreateDocsError if it is neither. */
+function publisherOf(given: string): Publisher {
+  if (!(PUBLISHERS as readonly string[]).includes(given)) {
+    throw new CreateDocsError(`--publish ${given}: workflow, or self`);
+  }
+  return given as Publisher;
+}
+
 const MARKS: Record<Report['outcome'], string> = {
   created: 'created  ',
   updated: 'updated  ',
@@ -209,6 +220,7 @@ async function create(io: Io, values: Values): Promise<number> {
     name,
     tagPrefix: values['tag-prefix'] ?? lock?.layout.tagPrefix ?? tagPrefixOf(manifest.version.from, documented.name),
     branch: values.branch ?? lock?.layout.branch ?? 'main',
+    publish: publisherOf(values.publish ?? lock?.layout.publish ?? 'workflow'),
   };
   const reports = await scaffold({ root, layout, force: values.force, toolVersion: await toolVersion() });
   for (const report of reports) io.out(`${MARKS[report.outcome]}  ${report.path}\n`);

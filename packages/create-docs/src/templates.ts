@@ -33,6 +33,10 @@ export function keySecretOf(manifest: Pick<Manifest, 'product' | 'set'>): string
   return `${KEY_VARIABLE}_${manifest.product}_${manifest.set}`.toUpperCase().replaceAll('-', '_');
 }
 
+/** Who publishes an internal set to GitHub Pages. */
+export const PUBLISHERS = ['workflow', 'self'] as const;
+export type Publisher = (typeof PUBLISHERS)[number];
+
 /** How a set is laid out in its repository: what its generated files are written from, beside its manifest. */
 export interface SetLayout {
   manifest: Manifest;
@@ -44,6 +48,11 @@ export interface SetLayout {
   tagPrefix: string;
   /** The branch whose pushes publish an internal set. */
   branch: string;
+  /**
+   * Who publishes an internal set to GitHub Pages: its workflow (`workflow`), or the repository itself (`self`), as one
+   * whose Pages site holds more than the set, whose workflow then builds the set on pull requests alone.
+   */
+  publish: Publisher;
 }
 
 /** The generated workflow's file, from the repository's root. */
@@ -337,7 +346,32 @@ ${buildJob(layout)}
 `;
 }
 
-/** The set's workflow, as its audience is published. */
+/** The workflow of an internal set its repository publishes itself: built on pull requests that change it, alone. */
+function selfPublishedWorkflow(layout: SetLayout): string {
+  const { manifest, dir } = layout;
+  const file = workflowPath(manifest);
+  return `${header(layout)}
+#
+# ${manifest.title}, which this repository publishes to its GitHub Pages itself, with what else its site holds. Pull
+# requests that change the set build it, as it is published: \`pnpm docs:${layout.name}:build\`.
+name: 'Docs: ${manifest.title}'
+
+on:
+  pull_request:
+    paths:
+      - '${dir}/**'
+      - '${file}'
+
+permissions:
+  contents: read
+
+jobs:
+${buildJob(layout)}
+`;
+}
+
+/** The set's workflow, as its audience is published, and by whom. */
 export function workflowYaml(layout: SetLayout): string {
-  return layout.manifest.audience === 'public' ? publicWorkflow(layout) : internalWorkflow(layout);
+  if (layout.manifest.audience === 'public') return publicWorkflow(layout);
+  return layout.publish === 'self' ? selfPublishedWorkflow(layout) : internalWorkflow(layout);
 }

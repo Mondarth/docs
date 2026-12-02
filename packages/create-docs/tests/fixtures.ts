@@ -27,7 +27,15 @@ export const INTERNAL: Manifest = {
 };
 
 export function layoutOf(manifest: Manifest, dir: string, more: Partial<SetLayout> = {}): SetLayout {
-  return { manifest, dir, name: manifest.set, tagPrefix: '@mondarth/emma-extension-v', branch: 'main', ...more };
+  return {
+    manifest,
+    dir,
+    name: manifest.set,
+    tagPrefix: '@mondarth/emma-extension-v',
+    branch: 'main',
+    publish: 'workflow',
+    ...more,
+  };
 }
 
 const made: string[] = [];

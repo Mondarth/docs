@@ -100,6 +100,17 @@ describe("an internal set's workflow", () => {
   });
 });
 
+describe('an internal set its repository publishes itself', () => {
+  const workflow = workflowOf(workflowYaml(layoutOf(INTERNAL, 'docs', { publish: 'self' })));
+
+  it('builds the set on pull requests that change it, and publishes nothing', () => {
+    expect(Object.keys(workflow.on)).toEqual(['pull_request']);
+    expect(workflow.on.pull_request?.paths).toEqual(['docs/**', '.github/workflows/docs-emma-developer.yml']);
+    expect(Object.keys(workflow.jobs)).toEqual(['build']);
+    expect(workflow.jobs.build?.steps.at(-1)?.run).toContain('-f docs/compose.yaml');
+  });
+});
+
 describe('the actions the workflows use', () => {
   // This repository's own workflows, which Dependabot keeps up to date: the generated workflow uses the same.
   const root = join(import.meta.dirname, '..', '..', '..');

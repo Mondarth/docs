@@ -101,6 +101,8 @@ jobs:
             --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
           node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
             --dir developer --product sample --set developer --audience internal --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir handbook --product sample --set handbook --audience internal --publish self --yes --no-check
           docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
           DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
           grep -q 'v1.2.3' docs/_build/html/index.html
