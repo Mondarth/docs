@@ -203,9 +203,10 @@ function publicWorkflow(layout: SetLayout): string {
 #
 # ${manifest.title}, published to docs.mondarth.com, at /${manifest.product}/${manifest.set}/<version>/:
 #
-#   - at each release of the package it documents (${manifest.version.from}), when the release's tag is pushed
-#     (${tagPrefix}<version>), or when the release workflow calls this one (a tag pushed with the default
-#     GITHUB_TOKEN starts no workflow);
+#   - at each release of the package it documents (${manifest.version.from}), when the release workflow calls this
+#     one, with the release's tag as its ref; or when the release's tag (${tagPrefix}<version>) is pushed, which starts
+#     it only if pushed with a token other than the default GITHUB_TOKEN, on a commit that does not say [skip ci], as a
+#     semantic-release commit does;
 #   - by hand (Actions > ${'Docs: ' + manifest.title} > Run workflow): any versions, from any branch, tag or commit, as
 #     a correction to a version already released, built from its documentation maintenance branch, or the
 #     documentation of a release published after it. Each upload is a revision of its version: the newest is served.
