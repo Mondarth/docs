@@ -100,6 +100,45 @@ describe("an internal set's workflow", () => {
   });
 });
 
+describe('every workflow', () => {
+  it.each([
+    ['public', layoutOf(PUBLIC, 'packages/extension/docs')],
+    ['internal', layoutOf(INTERNAL, 'docs')],
+    ['self-published', layoutOf(INTERNAL, 'docs', { publish: 'self' })],
+  ] as const)("runs the repository's prepare script, if it has one, before each build (%s)", (_, layout) => {
+    const workflow = workflowOf(workflowYaml(layout));
+    for (const job of Object.values(workflow.jobs)) {
+      const steps = job.steps;
+      const prepare = steps.findIndex(step => step.run === `pnpm run --if-present docs:${layout.name}:prepare`);
+      const build = steps.findIndex(step => step.run?.includes('mondarth-docs html') === true);
+      expect(prepare).toBeGreaterThan(-1);
+      expect(prepare).toBeLessThan(build);
+      expect(steps[prepare]?.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
+    }
+  });
+
+  it.each([
+    ['public', layoutOf(PUBLIC, 'packages/extension/docs')],
+    ['internal', layoutOf(INTERNAL, 'docs')],
+    ['self-published', layoutOf(INTERNAL, 'docs', { publish: 'self' })],
+  ] as const)('builds a pull request as it is, needing no input (%s)', (_, layout) => {
+    const checkout = workflowOf(workflowYaml(layout)).jobs.build?.steps[0];
+    expect(checkout?.uses).toBe(ACTIONS.checkout);
+    expect(checkout?.with).toBeUndefined();
+  });
+});
+
+describe('an internal set its repository publishes itself', () => {
+  const workflow = workflowOf(workflowYaml(layoutOf(INTERNAL, 'docs', { publish: 'self' })));
+
+  it('builds the set on pull requests that change it, and publishes nothing', () => {
+    expect(Object.keys(workflow.on)).toEqual(['pull_request']);
+    expect(workflow.on.pull_request?.paths).toEqual(['docs/**', '.github/workflows/docs-emma-developer.yml']);
+    expect(Object.keys(workflow.jobs)).toEqual(['build']);
+    expect(workflow.jobs.build?.steps.at(-1)?.run).toContain('-f docs/compose.yaml');
+  });
+});
+
 describe('the actions the workflows use', () => {
   // This repository's own workflows, which Dependabot keeps up to date: the generated workflow uses the same.
   const root = join(import.meta.dirname, '..', '..', '..');

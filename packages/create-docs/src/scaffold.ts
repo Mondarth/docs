@@ -34,7 +34,7 @@ export const PACKAGE = '@mondarth/create-docs';
 export interface Lock {
   /** The create-docs that wrote it. */
   version: string;
-  layout: Pick<SetLayout, 'name' | 'tagPrefix' | 'branch'>;
+  layout: Pick<SetLayout, 'name' | 'tagPrefix' | 'branch'> & Partial<Pick<SetLayout, 'publish'>>;
   /** Each generated file, from the repository's root, and the SHA-256 of what was written. */
   files: Record<string, string>;
   /** Each generated script, and what it was. */
@@ -122,7 +122,7 @@ export async function scaffold({ root, layout, force, toolVersion }: ScaffoldOpt
   const reports: Report[] = [];
   const next: Lock = {
     version: toolVersion,
-    layout: { name: layout.name, tagPrefix: layout.tagPrefix, branch: layout.branch },
+    layout: { name: layout.name, tagPrefix: layout.tagPrefix, branch: layout.branch, publish: layout.publish },
     files: {},
     scripts: {},
   };

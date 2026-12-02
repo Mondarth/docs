@@ -28,6 +28,40 @@ nothing, and takes the defaults; `--help` lists the options.
 The scripts' name is the set's, unless another set's scripts have it, when it is the product's and the set's
 (`docs:aide-extension:build`); `--name` chooses it.
 
+## What git does not keep
+
+A set's pages may need what git does not keep, as EMMA's extension guide needs the store screenshots its releases
+carry. The repository's own script `docs:<name>:prepare`, if it has one, fetches or makes it: the set's build and
+preview scripts run it first, and its workflow before every build, with the workflow's `GITHUB_TOKEN` as `GH_TOKEN`, for
+the GitHub CLI. create-docs writes no such script: it is the repository's.
+
+## Extensions
+
+The toolchain image has these Sphinx extensions installed. The theme's `configure(globals())` switches on the first
+three in every set; the others are there for a set to switch on, in its `conf.py`, after the call:
+
+| Extension | Switched on | What it gives |
+| --- | --- | --- |
+| `myst_parser` | always | Markdown pages (MyST), with `colon_fence`, `deflist` and `substitution` |
+| `sphinx.ext.todo` | always | `{todo}` notes, shown in internal sets alone |
+| `sphinxcontrib.mermaid` | always | `{mermaid}` diagrams |
+| `sphinx_design` | by the set | grids, cards, tabs, dropdowns and badges (`{grid}`, `{card}`, `{tab-set}`, `{dropdown}`) |
+| `sphinxcontrib.youtube` | by the set | embedded videos (`{youtube}`, `{vimeo}`) |
+
+Sphinx's own extensions (`sphinx.ext.*`), such as `sphinx.ext.intersphinx` or `sphinx.ext.autosectionlabel`, come with
+it. To switch one on, add it to the set's `conf.py`:
+
+```python
+from mondarth_sphinx_theme import configure
+
+configure(globals())
+
+extensions += ['sphinx_design', 'sphinxcontrib.youtube']
+```
+
+An extension the image does not have is a change to the image: its `packages/sphinx-theme/requirements.txt`, pinned,
+released with the theme.
+
 ## Bringing a set up to date
 
 `pnpm exec create-docs --dir <dir>` writes the generated files again, as the installed create-docs writes them: its
@@ -50,6 +84,10 @@ Public sets, to docs.mondarth.com
 Internal sets, to the repository's GitHub Pages
 : At each push to their branch (`main`; `--branch` chooses) that changes the set or the package it documents, and by
   hand. Their site is their current documentation alone.
+
+  A repository whose Pages site holds more than the set, as the catalogue's holds its Storybooks beside its
+  documentation, publishes it itself: `--publish self` leaves it so, the set's workflow building it on pull requests
+  alone, and the repository's own workflow building it as `pnpm docs:<name>:build` does, into the site it publishes.
 
 ## The one step on GitHub
 
