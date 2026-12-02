@@ -180,6 +180,10 @@ describe('create-docs', () => {
     const io = ioIn(root);
     await main(['version', '--dir', 'packages/module/docs'], io);
     expect(io.text()).toBe('0.16.0\n');
+
+    // An internal set, published from its branch, needs no tags: none is asked for.
+    const internal = ['--dir', 'docs', '--product', 'emma', '--set', 'developer', '--audience', 'internal'];
+    expect(await main([...internal, ...from, '--yes', '--no-check'], ioIn(root))).toBe(0);
   });
 
   it('exits 1 when it kept what was changed by hand', async () => {

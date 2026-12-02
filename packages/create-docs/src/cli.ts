@@ -218,7 +218,11 @@ async function create(io: Io, values: Values): Promise<number> {
     manifest,
     dir,
     name,
-    tagPrefix: values['tag-prefix'] ?? lock?.layout.tagPrefix ?? tagPrefixOf(manifest.version.from, documented.name),
+    // The tags that publish a public set; an internal set is published from its branch, and has none.
+    tagPrefix:
+      values['tag-prefix'] ??
+      lock?.layout.tagPrefix ??
+      (manifest.audience === 'public' ? tagPrefixOf(manifest.version.from, documented.name) : ''),
     branch: values.branch ?? lock?.layout.branch ?? 'main',
     publish: publisherOf(values.publish ?? lock?.layout.publish ?? 'workflow'),
   };
