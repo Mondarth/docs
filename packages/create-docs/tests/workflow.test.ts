@@ -102,6 +102,20 @@ describe("an internal set's workflow", () => {
 
 describe('every workflow', () => {
   it.each([
+    ['public', { ...PUBLIC, title: "EMMA: the browser extension's guide" }],
+    ['internal', { ...INTERNAL, title: 'EMMA: developers\' "notes"' }],
+  ] as const)('is valid YAML, whatever the title holds (%s)', (_, manifest) => {
+    for (const publish of ['workflow', 'self'] as const) {
+      const workflow = parse(workflowYaml(layoutOf(manifest, 'docs', { publish }))) as {
+        name: string;
+        jobs: Record<string, { name: string }>;
+      };
+      expect(workflow.name).toBe(`Docs: ${manifest.title}`);
+      expect(workflow.jobs.build?.name).toBe(`Build ${manifest.title}`);
+    }
+  });
+
+  it.each([
     ['public', layoutOf(PUBLIC, 'packages/extension/docs')],
     ['internal', layoutOf(INTERNAL, 'docs')],
     ['self-published', layoutOf(INTERNAL, 'docs', { publish: 'self' })],

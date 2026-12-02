@@ -55,6 +55,11 @@ export interface SetLayout {
   publish: Publisher;
 }
 
+/** Text as a YAML scalar, quoted and escaped: a JSON string is YAML's double-quoted scalar. */
+function yamlString(text: string): string {
+  return JSON.stringify(text);
+}
+
 /** The generated workflow's file, from the repository's root. */
 export function workflowPath(manifest: Manifest): string {
   return `.github/workflows/docs-${manifest.product}-${manifest.set}.yml`;
@@ -152,7 +157,7 @@ services:
 /** The job that builds the set on a pull request that changes it, so that a broken page fails review. */
 function buildJob(layout: SetLayout): string {
   return `  build:
-    name: Build ${layout.manifest.title}
+    name: ${yamlString(`Build ${layout.manifest.title}`)}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -206,7 +211,7 @@ function publicWorkflow(layout: SetLayout): string {
 #     documentation of a release published after it. Each upload is a revision of its version: the newest is served.
 #
 # Pull requests that change the set build it.
-name: 'Docs: ${manifest.title}'
+name: ${yamlString(`Docs: ${manifest.title}`)}
 
 on:
   pull_request:
@@ -245,7 +250,7 @@ jobs:
 ${buildJob(layout)}
 
   publish:
-    name: Publish ${manifest.title}
+    name: ${yamlString(`Publish ${manifest.title}`)}
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -278,7 +283,7 @@ function internalWorkflow(layout: SetLayout): string {
 #
 # Settings > Pages > Source must be GitHub Actions, and the github-pages environment must allow ${branch}
 # (\`pnpm docs:${layout.name}:check\` checks both).
-name: 'Docs: ${manifest.title}'
+name: ${yamlString(`Docs: ${manifest.title}`)}
 
 on:
   pull_request:
@@ -315,7 +320,7 @@ jobs:
 ${buildJob(layout)}
 
   publish:
-    name: Publish ${manifest.title}
+    name: ${yamlString(`Publish ${manifest.title}`)}
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -379,7 +384,7 @@ function selfPublishedWorkflow(layout: SetLayout): string {
 #
 # ${manifest.title}, which this repository publishes to its GitHub Pages itself, with what else its site holds. Pull
 # requests that change the set build it, as it is published: \`pnpm docs:${layout.name}:build\`.
-name: 'Docs: ${manifest.title}'
+name: ${yamlString(`Docs: ${manifest.title}`)}
 
 on:
   pull_request:

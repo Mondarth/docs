@@ -23,7 +23,10 @@ export interface Manifest {
   author?: string;
   /** The set's source, linked from its footer. */
   source?: string;
-  /** The package whose release the set documents: its package.json, from the repository's root. */
+  /**
+   * Where the version of what the set documents is: a JSON file with a `version`, from the repository's root, such as its
+   * package.json, or a Foundry VTT module's module.json.
+   */
   version: { from: string };
 }
 
@@ -42,13 +45,19 @@ export function problemsOf(value: unknown): string[] {
     }
   }
   if (typeof value.title !== 'string' || value.title.trim() === '') problems.push('"title" must be the set\'s title');
+  // It is written into the set's workflow: one line, and nothing GitHub Actions would take for an expression.
+  else if (/[\r\n]/.test(value.title) || value.title.includes('${{')) {
+    problems.push('"title" must be one line, without "${{"');
+  }
   if (!AUDIENCES.includes(value.audience as Audience)) problems.push('"audience" must be "public" or "internal"');
   for (const key of ['author', 'source'] as const) {
     if (key in value && typeof value[key] !== 'string') problems.push(`"${key}" must be text`);
   }
   const version = value.version;
-  if (!isRecord(version) || typeof version.from !== 'string' || !version.from.endsWith('package.json')) {
-    problems.push('"version" must be { "from": "<the package.json whose version the set documents>" }');
+  if (!isRecord(version) || typeof version.from !== 'string' || !version.from.endsWith('.json')) {
+    problems.push(
+      '"version" must be { "from": "<the JSON file, such as a package.json, with the version it documents>" }',
+    );
   }
   return problems;
 }
