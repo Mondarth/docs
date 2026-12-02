@@ -49,7 +49,7 @@ storage folder itself ({doc}`site`).
 ## Each set's key
 
 A public set uploads with a key of its own, which an administrator makes in the site's container, and gives to the
-set's repository as its secret `MONDARTH_DOCS_KEY` ({doc}`create-docs`):
+set's repository as the secret named for it, `MONDARTH_DOCS_KEY_<PRODUCT>_<SET>` ({doc}`create-docs`):
 
 ```shell
 docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" --product-title EMMA

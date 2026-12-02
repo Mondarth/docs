@@ -98,7 +98,7 @@ describe('publishing a public set', () => {
     const html = await built();
     const refused = await site(() => ({ status: 401, body: { message: 'unknown key' } }));
     await expect(publish({ manifest: PUBLIC, html, version: '1.0.0', key: 'k', site: refused.url })).rejects.toThrow(
-      'docs.mondarth.com refused the key: unknown key. Is MONDARTH_DOCS_KEY the key for emma/extension?',
+      'docs.mondarth.com refused the key: unknown key. Is MONDARTH_DOCS_KEY_EMMA_EXTENSION the key for emma/extension?',
     );
     const forbidden = await site(() => ({ status: 403 }));
     await expect(publish({ manifest: PUBLIC, html, version: '1.0.0', key: 'k', site: forbidden.url })).rejects.toThrow(
@@ -110,7 +110,9 @@ describe('publishing a public set', () => {
     const html = await built();
     const attempt = (overrides: object) =>
       publish({ manifest: PUBLIC, html, version: '1.0.0', key: 'k', site: 'http://127.0.0.1:9', ...overrides });
-    await expect(attempt({ key: undefined })).rejects.toThrow(/MONDARTH_DOCS_KEY/);
+    await expect(attempt({ key: undefined })).rejects.toThrow(
+      'as the repository secret MONDARTH_DOCS_KEY_EMMA_EXTENSION, and pass it to this step as the environment variable MONDARTH_DOCS_KEY',
+    );
     await expect(attempt({ version: 'latest' })).rejects.toThrow(/not a version/);
     await expect(attempt({ html: join(html, 'nothing') })).rejects.toThrow(/no index.html/);
     await expect(attempt({ manifest: INTERNAL })).rejects.toThrow(CreateDocsError);

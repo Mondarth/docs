@@ -19,7 +19,7 @@ import {
 } from './manifest.js';
 import { SITE, publish } from './publish.js';
 import { type Report, readLock, scaffold } from './scaffold.js';
-import { KEY_SECRET, type SetLayout } from './templates.js';
+import { KEY_VARIABLE, type SetLayout } from './templates.js';
 import { documentedPackage, tagPrefixOf } from './version.js';
 
 const HELP = `Adds a documentation set, built with Mondarth's Sphinx theme, to the repository, or brings it up to date.
@@ -29,7 +29,7 @@ Run it from the repository's root.
   create-docs check [--dir]      check the repository is set up to publish the set
   create-docs version [--dir]    print the version of the package the set documents
   create-docs publish --dir <dir> --version <version>
-                                 upload a public set's build to docs.mondarth.com (key: ${KEY_SECRET})
+                                 upload a public set's build to docs.mondarth.com (key: ${KEY_VARIABLE})
 
 Options:
   --dir <path>           the set's folder (docs)
@@ -265,7 +265,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         manifest,
         html: join(folder, '_build', 'html'),
         version: values.version,
-        key: io.env[KEY_SECRET],
+        key: io.env[KEY_VARIABLE],
         site: io.env.MONDARTH_DOCS_URL ?? SITE,
         ...(io.send === undefined ? {} : { send: io.send }),
       });
