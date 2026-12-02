@@ -35,6 +35,33 @@ carry. The repository's own script `docs:<name>:prepare`, if it has one, fetches
 preview scripts run it first, and its workflow before every build, with the workflow's `GITHUB_TOKEN` as `GH_TOKEN`, for
 the GitHub CLI. create-docs writes no such script: it is the repository's.
 
+## Extensions
+
+The toolchain image has these Sphinx extensions installed. The theme's `configure(globals())` switches on the first
+three in every set; the others are there for a set to switch on, in its `conf.py`, after the call:
+
+| Extension | Switched on | What it gives |
+| --- | --- | --- |
+| `myst_parser` | always | Markdown pages (MyST), with `colon_fence`, `deflist` and `substitution` |
+| `sphinx.ext.todo` | always | `{todo}` notes, shown in internal sets alone |
+| `sphinxcontrib.mermaid` | always | `{mermaid}` diagrams |
+| `sphinx_design` | by the set | grids, cards, tabs, dropdowns and badges (`{grid}`, `{card}`, `{tab-set}`, `{dropdown}`) |
+| `sphinxcontrib.youtube` | by the set | embedded videos (`{youtube}`, `{vimeo}`) |
+
+Sphinx's own extensions (`sphinx.ext.*`), such as `sphinx.ext.intersphinx` or `sphinx.ext.autosectionlabel`, come with
+it. To switch one on, add it to the set's `conf.py`:
+
+```python
+from mondarth_sphinx_theme import configure
+
+configure(globals())
+
+extensions += ['sphinx_design', 'sphinxcontrib.youtube']
+```
+
+An extension the image does not have is a change to the image: its `packages/sphinx-theme/requirements.txt`, pinned,
+released with the theme.
+
 ## Bringing a set up to date
 
 `pnpm exec create-docs --dir <dir>` writes the generated files again, as the installed create-docs writes them: its
