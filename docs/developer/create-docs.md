@@ -75,12 +75,27 @@ file changed by hand since create-docs last wrote it is kept, and the difference
 The set's workflow builds it on each pull request that changes it, and publishes it:
 
 Public sets, to docs.mondarth.com
-: At each release of the package it documents, as the release's tag is pushed (`<package>-v<version>`, or
-  `v<version>` for the repository's own `package.json`; `--tag-prefix` chooses), or as the repository's release
-  workflow calls the set's (`uses: ./.github/workflows/docs-<product>-<set>.yml`, `secrets: inherit`): a tag pushed
-  with the default `GITHUB_TOKEN` starts no workflow. By hand, **Run workflow** publishes any versions, from any branch,
-  tag or commit: a correction, from the set's maintenance branch ({doc}`design`), or a release's documentation
-  published after it.
+: At each release of the package it documents, by the repository's release workflow calling the set's, with the
+  release's tag as its ref and the set's key:
+
+  ```yaml
+  extension-docs:
+    needs: release
+    if: needs.release.outputs.extension-version != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs-emma-extension.yml
+    with:
+      ref: extension-v${{ needs.release.outputs.extension-version }}
+    secrets: inherit
+  ```
+
+  The set's workflow is started by the release's tag too (`<package>-v<version>`, or `v<version>` for the repository's
+  own `package.json`; `--tag-prefix` chooses), but only by a tag pushed with a token other than the default
+  `GITHUB_TOKEN`, on a commit that does not say `[skip ci]`; semantic-release's release commits say it, so a repository
+  released by semantic-release has its release workflow call the set's, as above. By hand, **Run workflow** publishes
+  any versions, from any branch, tag or commit: a set's first publication, a correction, from the set's maintenance
+  branch ({doc}`design`), or a release's documentation published after it.
 
 Internal sets, to the repository's GitHub Pages
 : At each push to their branch (`main`; `--branch` chooses) that changes the set or the package it documents, and by
