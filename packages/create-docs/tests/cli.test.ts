@@ -145,6 +145,28 @@ describe('create-docs', () => {
     expect(await read(root, '.github/workflows/docs-emma-developer.yml')).not.toContain('MONDARTH_DOCS_KEY');
   });
 
+  it('leaves an internal set to its repository to publish, when asked, and remembers it', async () => {
+    const root = await repository();
+    const internal = [
+      '--dir',
+      'docs',
+      '--product',
+      'emma',
+      '--set',
+      'developer',
+      '--audience',
+      'internal',
+      '--no-check',
+    ];
+    await main([...internal, '--publish', 'self', '--yes'], ioIn(root));
+    const workflow = '.github/workflows/docs-emma-developer.yml';
+    expect(await read(root, workflow)).not.toContain('deploy-pages');
+    // Run again without it, the set is still published by its repository.
+    expect(await main(['--dir', 'docs', '--no-check'], ioIn(root))).toBe(0);
+    expect(await read(root, workflow)).not.toContain('deploy-pages');
+    await expect(main([...internal, '--publish', 'nobody', '--yes'], ioIn(root))).rejects.toThrow(/workflow, or self/);
+  });
+
   it('exits 1 when it kept what was changed by hand', async () => {
     const root = await repository();
     await main([...PUBLIC_SET, '--yes', '--no-check'], ioIn(root));

@@ -33,6 +33,10 @@ export function keySecretOf(manifest: Pick<Manifest, 'product' | 'set'>): string
   return `${KEY_VARIABLE}_${manifest.product}_${manifest.set}`.toUpperCase().replaceAll('-', '_');
 }
 
+/** Who publishes an internal set to GitHub Pages. */
+export const PUBLISHERS = ['workflow', 'self'] as const;
+export type Publisher = (typeof PUBLISHERS)[number];
+
 /** How a set is laid out in its repository: what its generated files are written from, beside its manifest. */
 export interface SetLayout {
   manifest: Manifest;
@@ -44,6 +48,11 @@ export interface SetLayout {
   tagPrefix: string;
   /** The branch whose pushes publish an internal set. */
   branch: string;
+  /**
+   * Who publishes an internal set to GitHub Pages: its workflow (`workflow`), or the repository itself (`self`), as one
+   * whose Pages site holds more than the set, whose workflow then builds the set on pull requests alone.
+   */
+  publish: Publisher;
 }
 
 /** The generated workflow's file, from the repository's root. */
@@ -65,12 +74,22 @@ export function buildCommand(dir: string): string {
   return `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --no-deps -T docs mondarth-docs html`;
 }
 
+/**
+ * The repository's own script, if it has one, that fetches or makes what the set's pages need and git does not keep,
+ * as EMMA's fetches its extension's screenshots: run before each build, by the set's scripts and its workflow. Its
+ * workflow gives it the workflow's GITHUB_TOKEN, as GH_TOKEN, for the GitHub CLI.
+ */
+export function prepareScript(layout: Pick<SetLayout, 'name'>): string {
+  return `docs:${layout.name}:prepare`;
+}
+
 /** The package.json scripts of the set, by name. */
 export function scriptsOf(layout: SetLayout): Record<string, string> {
   const { dir, name } = layout;
+  const prepare = `pnpm run --if-present ${prepareScript(layout)} && `;
   return {
-    [`docs:${name}:build`]: buildCommand(dir),
-    [`docs:${name}:dev`]: `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --service-ports docs mondarth-docs livehtml`,
+    [`docs:${name}:build`]: `${prepare}${buildCommand(dir)}`,
+    [`docs:${name}:dev`]: `${prepare}DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --service-ports docs mondarth-docs livehtml`,
     [`docs:${name}:check`]: `create-docs check --dir ${dir}`,
   };
 }
@@ -137,22 +156,37 @@ function buildJob(layout: SetLayout): string {
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: ${ACTIONS.checkout}
+${setupSteps({ ref: false })}
+${prepareStep(layout)}
       - name: Build the documentation
         run: ${buildCommand(layout.dir)}`;
 }
 
-/** The steps that check out what is published and install create-docs, from the repository's devDependencies. */
-function setupSteps(): string {
-  return `      - uses: ${ACTIONS.checkout}
+/** The step that runs the repository's prepare script, if it has one. */
+function prepareStep(layout: SetLayout): string {
+  return `      - name: Prepare the documentation
+        run: pnpm run --if-present ${prepareScript(layout)}
+        env:
+          GH_TOKEN: \${{ github.token }}`;
+}
+
+/**
+ * The steps that check out what is built, and install the repository's dependencies, create-docs among them: what a
+ * publishing run was given to build (`ref`), or else what started it, as a pull request is built.
+ */
+function setupSteps({ ref }: { ref: boolean }): string {
+  const checkout = ref
+    ? `      - uses: ${ACTIONS.checkout}
         with:
-          ref: \${{ inputs.ref || github.ref }}
+          ref: \${{ inputs.ref || github.ref }}`
+    : `      - uses: ${ACTIONS.checkout}`;
+  return `${checkout}
       - uses: ${ACTIONS.pnpm}
       - uses: ${ACTIONS.node}
         with:
           node-version: 24
           cache: pnpm
-      - name: Install create-docs
+      - name: Install the dependencies, create-docs with them
         run: pnpm install --frozen-lockfile`;
 }
 
@@ -215,7 +249,8 @@ ${buildJob(layout)}
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-${setupSteps()}
+${setupSteps({ ref: true })}
+${prepareStep(layout)}
       # Each version is built on its own, as each page's footer names its version, then uploaded.
       - name: Build and publish each version
         run: |
@@ -293,9 +328,8 @@ ${buildJob(layout)}
       name: github-pages
       url: \${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
-      - uses: ${ACTIONS.checkout}
-        with:
-          ref: \${{ inputs.ref || github.ref }}
+${setupSteps({ ref: true })}
+${prepareStep(layout)}
       - name: Build the documentation
         run: |
           version="$(node -p "require('./${manifest.version.from}').version")"
@@ -337,7 +371,32 @@ ${buildJob(layout)}
 `;
 }
 
-/** The set's workflow, as its audience is published. */
+/** The workflow of an internal set its repository publishes itself: built on pull requests that change it, alone. */
+function selfPublishedWorkflow(layout: SetLayout): string {
+  const { manifest, dir } = layout;
+  const file = workflowPath(manifest);
+  return `${header(layout)}
+#
+# ${manifest.title}, which this repository publishes to its GitHub Pages itself, with what else its site holds. Pull
+# requests that change the set build it, as it is published: \`pnpm docs:${layout.name}:build\`.
+name: 'Docs: ${manifest.title}'
+
+on:
+  pull_request:
+    paths:
+      - '${dir}/**'
+      - '${file}'
+
+permissions:
+  contents: read
+
+jobs:
+${buildJob(layout)}
+`;
+}
+
+/** The set's workflow, as its audience is published, and by whom. */
 export function workflowYaml(layout: SetLayout): string {
-  return layout.manifest.audience === 'public' ? publicWorkflow(layout) : internalWorkflow(layout);
+  if (layout.manifest.audience === 'public') return publicWorkflow(layout);
+  return layout.publish === 'self' ? selfPublishedWorkflow(layout) : internalWorkflow(layout);
 }

@@ -36,6 +36,8 @@ describe('writing a set', () => {
     const packageJson = await packageJsonOf(root);
     expect(packageJson.scripts.test).toBe('vitest');
     expect(packageJson.scripts['docs:extension:build']).toContain('-f packages/extension/docs/compose.yaml');
+    // The repository's own prepare script, if it has one, runs first.
+    expect(packageJson.scripts['docs:extension:build']).toMatch(/^pnpm run --if-present docs:extension:prepare && /);
     expect(packageJson.scripts['docs:extension:check']).toBe('create-docs check --dir packages/extension/docs');
     expect(packageJson.devDependencies?.[PACKAGE]).toBe('^0.1.0');
     expect(await read(root, `packages/extension/docs/${LOCK}`)).toContain('"tagPrefix": "@mondarth/emma-extension-v"');
