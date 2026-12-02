@@ -32,7 +32,7 @@ Each set's folder holds a manifest, `mondarth-docs.json`, which names it, indepe
 
 `version`
 : Where the set's version comes from: the package whose release it documents, so each set follows its own release
-  line, not the repository's.
+  line, not the repository's. Any JSON file with a `version`: a `package.json`, or a Foundry VTT module's `module.json`.
 
 ## docs.mondarth.com
 

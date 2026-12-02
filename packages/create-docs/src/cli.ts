@@ -37,7 +37,7 @@ Options:
   --set <name>           the set (extension)
   --title <title>        its title
   --audience <audience>  public (docs.mondarth.com) or internal (the repository's GitHub Pages)
-  --version-from <path>  the package.json whose version it documents
+  --version-from <path>  the JSON file with the version it documents: a package.json, or a module.json
   --source <url>         its source, linked from its footer
   --author <name>        its author (Mondarth)
   --name <name>          its scripts' name: docs:<name>:build (the set's)
@@ -147,7 +147,7 @@ async function newManifest(io: Io, values: Values, dir: string): Promise<Manifes
     io,
     values,
     values['version-from'],
-    'The package.json whose version it documents',
+    'The JSON file with the version it documents (a package.json, or a module.json)',
     fromFallback,
   );
   const source = values.source ?? (await originUrl(io.cwd));

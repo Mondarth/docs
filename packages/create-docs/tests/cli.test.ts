@@ -67,7 +67,7 @@ describe('create-docs', () => {
       'The product it documents (as in /<product>/<set>/) []',
       'Its title [emma developer]',
       'Its audience: public or internal [public]',
-      'The package.json whose version it documents [package.json]',
+      'The JSON file with the version it documents (a package.json, or a module.json) [package.json]',
     ]);
     const manifest = JSON.parse(await read(root, 'docs/mondarth-docs.json')) as { audience: string; version: object };
     expect(manifest.audience).toBe('internal');
@@ -165,6 +165,21 @@ describe('create-docs', () => {
     expect(await main(['--dir', 'docs', '--no-check'], ioIn(root))).toBe(0);
     expect(await read(root, workflow)).not.toContain('deploy-pages');
     await expect(main([...internal, '--publish', 'nobody', '--yes'], ioIn(root))).rejects.toThrow(/workflow, or self/);
+  });
+
+  it("documents a Foundry VTT module's version, from its module.json, tagged as its releases are", async () => {
+    const root = await repository({
+      'packages/module/module.json': `${JSON.stringify({ id: 'emma', title: 'EMMA', version: '0.16.0' })}\n`,
+    });
+    const module = ['--dir', 'packages/module/docs', '--product', 'emma', '--set', 'module', '--title', 'EMMA'];
+    const from = ['--version-from', 'packages/module/module.json'];
+    // module.json names no package to tag its releases by: the tags' start is given.
+    await expect(main([...module, ...from, '--yes', '--no-check'], ioIn(root))).rejects.toThrow(/--tag-prefix/);
+    expect(await main([...module, ...from, '--tag-prefix', 'v', '--yes', '--no-check'], ioIn(root))).toBe(0);
+    expect(await read(root, '.github/workflows/docs-emma-module.yml')).toContain("- 'v*'");
+    const io = ioIn(root);
+    await main(['version', '--dir', 'packages/module/docs'], io);
+    expect(io.text()).toBe('0.16.0\n');
   });
 
   it('exits 1 when it kept what was changed by hand', async () => {
