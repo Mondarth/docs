@@ -30,7 +30,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
     "@inlang/paraglide-js": "^3.2.2",
-    "@mondarth/accounts-contract": "^1.1.0",
+    "@mondarth/accounts-contract": "^1.2.0",
     "@mondarth/design-tokens": "^0.3.0",
     "@mondarth/ui": "^0.8.0",
     "@sveltejs/adapter-node": "^6.0.6",
