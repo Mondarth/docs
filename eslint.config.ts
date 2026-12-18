@@ -19,6 +19,7 @@ export default defineConfig(
       // The renderer's fixture, as mystmd builds it and the renderer renders it; and its end-to-end results.
       'packages/myst-render/tests/fixture/_build/**',
       'packages/myst-render/tests/probe/_build/**',
+      'packages/myst-plugins/tests/project/_build/**',
       'tests/e2e/render-results/**',
       'tests/e2e/render-report/**',
       // Paraglide's, compiled from the site's messages.

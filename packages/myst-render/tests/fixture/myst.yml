@@ -3,6 +3,9 @@
 version: 1
 project:
   title: Fixture docs
+  # Mondarth's plugins, built (pnpm --filter @mondarth/myst-plugins build).
+  plugins:
+    - ../../../myst-plugins/dist/mondarth.mjs
   toc:
     - file: index.md
     - file: guide/index.md
@@ -13,6 +16,7 @@ project:
       children:
         - file: reference/glossary.md
         - file: reference/images.md
+        - file: reference/moved.md
 site:
   options:
     folders: true

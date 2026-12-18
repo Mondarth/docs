@@ -4,6 +4,7 @@
  * anything mystmd warns of, or the renderer has no full rendering for: the fixture is to use only what renders.
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,8 @@ import { ENGLISH, directorySink, directorySource, renderSite } from '@mondarth/m
 
 const here = dirname(fileURLToPath(import.meta.url));
 const myst = join(here, '..', '..', 'node_modules', '.bin', 'myst');
+const plugins = join(here, '..', '..', '..', 'myst-plugins', 'dist', 'mondarth.mjs');
+if (!existsSync(plugins)) throw new Error(`Build Mondarth's plugins first: pnpm --filter @mondarth/myst-plugins build`);
 
 await rm(join(here, '_build'), { recursive: true, force: true });
 const built = spawnSync(myst, ['build', '--site'], {

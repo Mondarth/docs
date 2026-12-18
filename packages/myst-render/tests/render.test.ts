@@ -361,6 +361,35 @@ describe('the content', () => {
   });
 });
 
+describe('a page that has moved', () => {
+  it('sends the reader on to its page in the set, its head naming it, and says where for anyone it does not', async () => {
+    const { html, unrendered } = await renderPage(SITE, pageOf([{ type: 'mdrRedirect', url: '/reference' }]), SHELL);
+    expect(html).toContain('<meta http-equiv="refresh" content="0; url=../../reference/">');
+    expect(html).toContain('<link rel="canonical" href="../../reference/">');
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).toMatch(
+      /<p class="mdr-docs-moved">\s*This page has moved:\s*<a href="\.\.\/\.\.\/reference\/">Reference<\/a>/,
+    );
+    expect(unrendered).toEqual([]);
+  });
+
+  it('sends the reader to an address on the web', async () => {
+    const { html } = await renderPage(
+      SITE,
+      pageOf([{ type: 'mdrRedirect', url: 'https://docs.mondarth.com/x/' }]),
+      SHELL,
+    );
+    expect(html).toContain('<meta http-equiv="refresh" content="0; url=https://docs.mondarth.com/x/">');
+    expect(html).toContain('<a href="https://docs.mondarth.com/x/">https://docs.mondarth.com/x/</a>');
+  });
+
+  it('is no redirect to anywhere else', async () => {
+    const { html } = await renderPage(SITE, pageOf([{ type: 'mdrRedirect', url: 'javascript:alert(1)' }]), SHELL);
+    expect(html).not.toContain('http-equiv');
+    expect(html).not.toContain('javascript:');
+  });
+});
+
 describe('unrenderedIn', () => {
   it('reports what has no full rendering, once each, with directives’ and roles’ names', () => {
     expect(

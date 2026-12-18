@@ -93,6 +93,38 @@ test('a glossary term leads to its definition', async ({ page }) => {
   await expect(page.locator('dt:target')).toHaveText('CI');
 });
 
+test("Mondarth's plugins: programs, commands and rubrics, and the todos, listed and linked", async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/guide/writing/`);
+  const article = page.locator('article');
+  await expect(article.locator('strong', { hasText: /^pdt$/ })).toBeVisible();
+  await expect(article.locator('strong', { hasText: 'pdt build' })).toBeVisible();
+  await expect(article.getByText('A rubric, with')).toBeVisible();
+  // A rubric starts no section: it is not among the page's own.
+  await expect(page.getByRole('navigation', { name: 'On this page' }).getByText('A rubric')).toHaveCount(0);
+  await page.goto(`${AT}/reference/`);
+  await page.locator('article').getByRole('link', { name: 'Highlight more languages.' }).click();
+  await expect(page).toHaveURL(/\/html\/guide\/code\/#todo-guide-code-1$/);
+  await expect(page.getByRole('note').filter({ hasText: 'Todo' })).toContainText('Highlight more languages.');
+  expect(errors).toEqual([]);
+});
+
+test('a page that has moved sends the reader on', async ({ page }) => {
+  await page.goto(`${AT}/reference/moved/`);
+  await expect(page).toHaveURL(/\/html\/reference\/glossary\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible();
+});
+
+test.describe('a page that has moved, without JavaScript or the refresh', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('says where it is now', async ({ request }) => {
+    const html = await (await request.get(`${AT}/reference/moved/`)).text();
+    expect(html).toContain('<meta http-equiv="refresh" content="0; url=../glossary/">');
+    expect(html).toMatch(/This page has moved:\s*<a href="\.\.\/glossary\/">Glossary<\/a>/);
+  });
+});
+
 test('search finds a page, and leads to it', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/guide/`);

@@ -13,7 +13,11 @@
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./assets/*": "./dist/assets/*"
+    "./assets/*": "./dist/assets/*",
+    "./coverage": {
+      "types": "./src/coverage.ts",
+      "default": "./src/coverage.ts"
+    }
   },
   "files": [
     "dist",

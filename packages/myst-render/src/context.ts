@@ -18,6 +18,8 @@ export interface RenderContext {
   readonly code: ReadonlyMap<MystNode, string>;
   /** The words the pages say, in their language. */
   readonly messages: Messages;
+  /** The title of the set's page at an address (`/guide/setup`), if the set has one there. */
+  titleOf(address: string): string | undefined;
 }
 
 /** The folder of the output the content's files are copied into, as mystmd's own HTML build keeps them. */
@@ -28,14 +30,21 @@ export const CONTENT_FILES = 'build';
  * @param address - The page's address
  * @param code - Its code blocks, highlighted
  * @param messages - The words the pages say
+ * @param titles - Each of the set's pages' titles, by its address
  * @returns The context
  */
-export function contextOf(address: string, code: ReadonlyMap<MystNode, string>, messages: Messages): RenderContext {
+export function contextOf(
+  address: string,
+  code: ReadonlyMap<MystNode, string>,
+  messages: Messages,
+  titles: ReadonlyMap<string, string> = new Map(),
+): RenderContext {
   return {
     address,
     link: to => relative(address, to),
     asset: url => relative(address, `/${CONTENT_FILES}/${url.replace(/^\/+/, '')}`),
     code,
     messages,
+    titleOf: to => titles.get(to.replace(/^\/+|\/+$/g, '').replace(/#.*$/, '')),
   };
 }

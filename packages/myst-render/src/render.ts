@@ -13,6 +13,7 @@ import SearchContent from './components/SearchContent.svelte';
 import { CONTENT_FILES, contextOf } from './context.ts';
 import { highlightAll } from './highlight.ts';
 import { unrenderedIn } from './nodes.ts';
+import { REDIRECT, isRedirectTarget } from './redirect.ts';
 import { relative, siteOf } from './site.ts';
 import { sectionsOf } from './toc.ts';
 
@@ -36,6 +37,7 @@ export const ENGLISH: Messages = {
   signIn: 'Sign in',
   version: 'Version',
   diagram: 'Diagram',
+  moved: 'This page has moved:',
 };
 
 /** The address of the search page within the set. */
@@ -119,7 +121,9 @@ function titleOf(page: string, site: Site): string {
 export async function renderPage(site: Site, page: MystPage, shell: ShellOptions): Promise<RenderedPage> {
   const entry = site.pages.find(({ slug }) => slug === page.slug);
   if (entry === undefined) throw new Error(`The set's contents have no page ${page.slug}`);
-  const context = contextOf(entry.address, await highlightAll(page.mdast), shell.messages);
+  const titles = new Map(site.pages.map(({ address, title }) => [address, title]));
+  const context = contextOf(entry.address, await highlightAll(page.mdast), shell.messages, titles);
+  const moved = redirectOf(page.mdast);
   const title = page.frontmatter.title ?? entry.title;
   const { head, body } = render(PageContent, {
     props: {
@@ -138,11 +142,36 @@ export async function renderPage(site: Site, page: MystPage, shell: ShellOptions
       description: page.frontmatter.description,
       address: entry.address,
       shell,
-      head,
+      head: moved === undefined ? head : `${redirectHead(moved.startsWith('/') ? context.link(moved) : moved)}${head}`,
       body,
     }),
     unrendered: unrenderedIn(page.mdast),
   };
+}
+
+/**
+ * Where a page that has moved sends its reader: its `{redirect}`'s target (Mondarth's plugins), if it has one.
+ * @param mdast - The page's content
+ * @returns The target: an address on the web, or one within the set; none, for a page that has not moved
+ */
+function redirectOf(mdast: MystNode): string | undefined {
+  if (mdast.type === REDIRECT && typeof mdast.url === 'string' && isRedirectTarget(mdast.url)) return mdast.url;
+  for (const child of mdast.children ?? []) {
+    const found = redirectOf(child);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/**
+ * The head of a page that has moved: it sends the reader on at once, names where as the page's own address, and is
+ * kept out of search engines' indexes.
+ * @param href - Where it sends the reader, as the page links to it
+ * @returns The head's elements
+ */
+function redirectHead(href: string): string {
+  const to = escapeHtml(href);
+  return `<meta http-equiv="refresh" content="0; url=${to}">\n<link rel="canonical" href="${to}">\n<meta name="robots" content="noindex">\n`;
 }
 
 /**
@@ -153,7 +182,12 @@ export async function renderPage(site: Site, page: MystPage, shell: ShellOptions
  * @returns The page's HTML document
  */
 export function renderSearchPage(site: Site, shell: ShellOptions): string {
-  const context = contextOf(SEARCH, new Map(), shell.messages);
+  const context = contextOf(
+    SEARCH,
+    new Map(),
+    shell.messages,
+    new Map(site.pages.map(({ address, title }) => [address, title])),
+  );
   const { head, body } = render(SearchContent, { props: { site, shell, context } });
   return documentOf({
     title: titleOf(shell.messages.searchTitle, site),

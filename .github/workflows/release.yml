@@ -7,7 +7,8 @@ name: Release
 #      from the commits that change it, tags it `<package name>-v<version>`, writes its changelog
 #      and creates its GitHub release.
 #      create-docs, when released, is published to npm too.
-#      The renderer (@mondarth/myst-render) is only tagged: the site and the toolchain image build it from here.
+#      The renderer (@mondarth/myst-render) and Mondarth's mystmd plugins (@mondarth/myst-plugins) are only tagged:
+#      the site and the toolchain image build them from here.
 #   3. If the site was released, its image is built from the release's tag, for linux/amd64 and linux/arm64, and pushed
 #      to ghcr.io/mondarth/docs-site. If the theme was released, the toolchain image is built from the release's tag, for
 #      linux/amd64 and linux/arm64, and pushed to ghcr.io/mondarth/sphinx.
@@ -53,6 +54,7 @@ jobs:
       create-docs-tag: ${{ steps.release.outputs.create-docs-tag }}
       site-tag: ${{ steps.release.outputs.site-tag }}
       render-tag: ${{ steps.release.outputs.render-tag }}
+      plugins-tag: ${{ steps.release.outputs.plugins-tag }}
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the
       # protected branches. Each token expires within an hour.
@@ -201,7 +203,8 @@ jobs:
     needs: release
     if: >-
       needs.release.outputs.theme-tag != '' || needs.release.outputs.create-docs-tag != '' ||
-      needs.release.outputs.site-tag != '' || needs.release.outputs.render-tag != ''
+      needs.release.outputs.site-tag != '' || needs.release.outputs.render-tag != '' ||
+      needs.release.outputs.plugins-tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Get a release token

@@ -13,6 +13,8 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   repository may hold several sets, internal ones published to its GitHub Pages instead.
 - **The renderer**, `@mondarth/myst-render`: [mystmd](https://mystmd.org)'s site output as pages in the Mondarth shell,
   readable without JavaScript, for the move from Sphinx to mystmd ([developer docs](docs/developer/myst-render.md)).
+- **The mystmd plugins**, `@mondarth/myst-plugins`: the roles and directives Mondarth's sets use that mystmd has not
+  ([developer docs](docs/developer/myst-plugins.md)).
 
 The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
 site follow. See the [documentation](docs/index.md).

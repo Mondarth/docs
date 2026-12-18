@@ -1,7 +1,10 @@
 # Writing
 
 Text can be **strong**, *emphasised*, {del}`struck through`, H{sub}`2`O, x{sup}`2`, or `inline code`. Press
-{kbd}`Ctrl+C` to copy. A footnote follows.[^first]
+{kbd}`Ctrl+C` to copy, run {program}`pdt`, or type {command}`pdt build`. A footnote follows.[^first]
+
+~~~{rubric} A rubric, with `code`
+~~~
 
 [^first]: The footnote's text.
 

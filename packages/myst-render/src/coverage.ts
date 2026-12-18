@@ -187,6 +187,14 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
     limits: 'Its numbers are not set as subscripts: H2O, not H₂O.',
   },
 
+  // Mondarth's own, from its plugins (@mondarth/myst-plugins).
+  mdrRedirect: {
+    status: 'handled',
+    from: "`{redirect}` (Mondarth's plugins)",
+    as: 'A page that sends the reader on at once (`<meta http-equiv="refresh">`), its head naming where as its own address, and saying where for anyone it does not send',
+    limits: 'A target is an address on the web or within the set; anything else is no redirect.',
+  },
+
   // Footnotes.
   footnoteReference: { status: 'handled', from: '`[^name]`', as: 'Its number, raised, linking to its note' },
   footnoteDefinition: {
