@@ -7,7 +7,7 @@ Every node type mystmd writes into a page's content, and what the renderer ([](m
 test builds a page using every directive and role mystmd knows, and fails on a node type not listed here, as after a
 mystmd upgrade. Whatever a page holds that is not handled is reported, for a set's build to fail on.
 
-## Handled (53)
+## Handled (54)
 
 | Node | Written by | Rendered as | Limits |
 | ---- | ---------- | ----------- | ------ |
@@ -58,6 +58,7 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `embed` | `{embed}` | The embedded content, as if written in place | No link back to where it is embedded from. |
 | `si` | `{si}` | Its quantity as mystmd writes it ("5 m") | The unit's name is not given to screen readers. |
 | `chemicalFormula` | `{chem}` | The formula, as written | Its numbers are not set as subscripts: H2O, not H₂O. |
+| `mdrRedirect` | `{redirect}` (Mondarth's plugins) | A page that sends the reader on at once (`<meta http-equiv="refresh">`), its head naming where as its own address, and saying where for anyone it does not send | A target is an address on the web or within the set; anything else is no redirect. |
 | `footnoteReference` | `[^name]` | Its number, raised, linking to its note |  |
 | `footnoteDefinition` | `[^name]: note` | The note, with its number, where mystmd puts it | No link back to where it is referenced. |
 | `comment` | `%` comments | Nothing |  |

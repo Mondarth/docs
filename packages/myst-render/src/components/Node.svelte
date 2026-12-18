@@ -6,6 +6,7 @@
   import { Notice } from '@mondarth/ui';
 
   import Node from './Node.svelte';
+  import { isRedirectTarget } from '../redirect.ts';
 
   import type { RenderContext } from '../context.ts';
   import type { MystNode } from '../types.ts';
@@ -134,6 +135,14 @@
 {:else if node.type === 'captionNumber'}<strong class="mdr-docs-caption-number">{@render children()}</strong>{' '}
 {:else if node.type === 'embed'}{@render children()}
 {:else if node.type === 'si' || node.type === 'chemicalFormula'}<span class={`mdr-docs-${node.type}`}>{node.value}</span>
+{:else if node.type === 'mdrRedirect' && node.url !== undefined && isRedirectTarget(node.url)}
+  {@const internal = node.url.startsWith('/')}
+  <p class="mdr-docs-moved">
+    {context.messages.moved}
+    <a href={internal ? context.link(node.url) : node.url}
+      >{(internal ? context.titleOf(node.url) : undefined) ?? node.url}</a
+    >
+  </p>
 {:else if node.type === 'legend'}<div class="mdr-docs-legend">{@render children()}</div>
 {:else if node.type === 'blockquote'}<blockquote>{@render children()}</blockquote>
 {:else if node.type === 'aside'}<aside class="mdr-docs-aside">{@render children()}</aside>

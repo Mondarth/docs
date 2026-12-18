@@ -117,6 +117,8 @@ export interface Messages {
   readonly version: string;
   /** What a drawn diagram is called, where its source gives it no title of its own (mermaid's `accTitle`). */
   readonly diagram: string;
+  /** What a page that has moved says, before the link to where it is now. */
+  readonly moved: string;
 }
 
 /** Something in a page's content the renderer has no rendering for: shown as its text alone, and reported. */
