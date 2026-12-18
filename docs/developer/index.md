@@ -5,6 +5,7 @@
 
 design
 theme
+myst-render
 create-docs
 site
 deploy

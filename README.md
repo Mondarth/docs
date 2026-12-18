@@ -11,6 +11,8 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   and build it, its Docker setup and the workflow that publishes it, in a new or existing repository, monorepos too.
 - **docs.mondarth.com**: each public documentation set by product, set and version (`/emma/extension/latest/`). A
   repository may hold several sets, internal ones published to its GitHub Pages instead.
+- **The renderer**, `@mondarth/myst-render`: [mystmd](https://mystmd.org)'s site output as pages in the Mondarth shell,
+  readable without JavaScript, for the move from Sphinx to mystmd ([developer docs](docs/developer/myst-render.md)).
 
 The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
 site follow. See the [documentation](docs/index.md).
