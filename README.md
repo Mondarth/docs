@@ -17,6 +17,9 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   ([developer docs](docs/developer/myst-plugins.md)).
 - **The mystmd site template**, `@mondarth/myst-theme`: the renderer for `myst start` and `myst build --html`, with
   `pnpm --filter @mondarth/myst-theme try <set>` to preview any set with it ([developer docs](docs/developer/myst-theme.md)).
+- **The mystmd toolchain image**, `ghcr.io/mondarth/myst`: mystmd (from Mondarth's fork, for its preprocessors), the
+  template, the renderer and the plugins, with `mondarth-docs html`, `site` and `livehtml`, so a set needs nothing of its
+  own installed.
 
 The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
 site follow. See the [documentation](docs/index.md).

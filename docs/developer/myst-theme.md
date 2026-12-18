@@ -60,6 +60,56 @@ terms and privacy notice; a public set's header offers the way to sign in. mystm
 template's folder, so the set's is `MONDARTH_DOCS_DIR` where it is set, as the toolchain and `try` set it, or else the
 folder mystmd was run in.
 
+## The toolchain image
+
+`ghcr.io/mondarth/myst` builds and previews a set with nothing of its own installed, as `ghcr.io/mondarth/sphinx` did
+for Sphinx sets. It is built from this package (`Dockerfile`), released with it, and holds:
+
+- mystmd, built from Mondarth's fork (Mondarth/mystmd), for its preprocessors, at the commit `MYSTMD_COMMIT` names;
+  once mystmd releases them, it is mystmd's own release;
+- this template, at `/opt/mondarth/theme`, with the renderer it runs;
+- Mondarth's plugins, at `/opt/mondarth/plugins/mondarth.mjs`;
+- `mondarth-docs`, its commands, run in the set's folder (`/docs`), and mystmd's own, as `myst`.
+
+A set's `myst.yml` names the template and the plugins where the image holds them:
+
+```yaml
+project:
+  plugins:
+    - /opt/mondarth/plugins/mondarth.mjs
+site:
+  template: /opt/mondarth/theme
+  options:
+    folders: true
+```
+
+`mondarth-docs html`
+: Builds the pages into `_build/html`. Anything mystmd reports, as a warning (`⚠️`) or an error (`⛔️`), the
+  renderer's warnings with them, fails the build, each reported as the whole set builds, as Sphinx's `-W --keep-going`
+  did. mystmd's own `--strict` misses some (an unknown directive) and never fails on a warning: the toolchain reads its
+  output instead.
+
+`mondarth-docs site`
+: Builds mystmd's site output into `_build/site`, for docs.mondarth.com to render; the same.
+
+`mondarth-docs livehtml`
+: Previews the set on port 8000, reloading as it changes; mystmd's content server, which the pages reload from, is on
+  8001, so a set's compose file publishes both. Warnings do not stop it.
+
+The container runs as the calling user, `DOCS_VERSION` the version a release build documents, as the Sphinx image's
+did:
+
+```bash
+docker build -f packages/myst-theme/Dockerfile -t mondarth-myst .
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/docs:/docs" -e DOCS_VERSION=1.2.3 mondarth-myst mondarth-docs html
+```
+
+The image is built when this package is released, from its tag. The renderer and the plugins are built into it as
+they are at that tag: a change to either reaches the image with this package's next release.
+
+`node packages/myst-theme/scripts/test-image.ts` tests a built image as a set's build uses it, as CI does after
+building it: `tests/image-set` built, each of its substitutions checked, a broken copy refused, and the preview served.
+
 ## Testing
 
 ```bash
