@@ -1,0 +1,4 @@
+# Moved
+
+```{redirect} /guide/setup
+```

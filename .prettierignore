@@ -8,6 +8,7 @@ test-results/
 docs/_build/
 packages/myst-render/tests/fixture/_build/
 packages/myst-render/tests/probe/_build/
+packages/myst-plugins/tests/project/_build/
 tests/e2e/render-results/
 tests/e2e/render-report/
 CHANGELOG.md
@@ -15,6 +16,7 @@ CHANGELOG.md
 docs/**/*.md
 packages/myst-render/tests/fixture/**/*.md
 packages/myst-render/tests/probe/**/*.md
+packages/myst-plugins/tests/project/**/*.md
 # The Sphinx theme's templates are Jinja, which Prettier reads as HTML and would rearrange; its generated parts too.
 packages/sphinx-theme/mondarth_sphinx_theme/**/*.html
 packages/sphinx-theme/mondarth_sphinx_theme/static/

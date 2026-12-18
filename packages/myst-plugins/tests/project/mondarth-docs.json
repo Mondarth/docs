@@ -1,0 +1,7 @@
+{
+  "product": "sample",
+  "set": "developer",
+  "title": "Plugins",
+  "audience": "internal",
+  "version": { "from": "package.json" }
+}
