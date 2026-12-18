@@ -35,11 +35,16 @@ The toolchain image will hold it, and `create-docs` write that line (110f and 11
   mystmd reports (⛔), which fails a set's build: mystmd itself still exits as if it succeeded, so the toolchain reads
   its log.
 
-## What it leaves to the migration
+## Substitutions: a preprocessor, not a plugin
 
-MyST's substitutions (`{{pdt}}`, with `myst_substitutions` in a Sphinx `conf.py`) are not among them. mystmd gives a
-plugin's transforms no MyST parser, so a substitution could not hold markup such as `` {program}`pdt` ``; and only pdt
-uses one. The migration writes each in place instead.
+MyST's substitutions (`{{pdt}}`, with `myst_substitutions` in a Sphinx `conf.py`) are not among the plugins. A
+substitution's value is MyST, such as `` {program}`pdt` ``, which mystmd must parse where it lands: by the time a
+plugin runs, mystmd has parsed the page, and a transform has no parser to read the value with. So they are expanded
+before mystmd reads a page, by the toolchain (110f of the move to mystmd): its build and preview commands write the set
+into a staging folder with each `{{name}}` replaced by its value's text, and run mystmd there, the preview rewriting a
+page in the staging folder as its source changes, which mystmd's own watch then picks up. As MyST's did, a
+substitution is left alone in code: a fenced block, or inline code. The set's substitutions are in its manifest
+(`mondarth-docs.json`), where the migration moves them from `conf.py`.
 
 ## How the todolist is filled
 
