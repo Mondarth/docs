@@ -45,7 +45,7 @@ The first tag
   ```
 
   And so for each package after: `@mondarth/create-docs-v0.0.0`, `@mondarth/docs-site-v0.0.0`,
-  `@mondarth/myst-render-v0.0.0`, `@mondarth/myst-plugins-v0.0.0`.
+  `@mondarth/myst-render-v0.0.0`, `@mondarth/myst-plugins-v0.0.0`, `@mondarth/myst-theme-v0.0.0`.
 
 npm, for create-docs
 : npm's trusted publishing is set on a package that exists, so `@mondarth/create-docs` is published once by hand, as

@@ -1,0 +1,65 @@
+# The site template
+
+`packages/myst-theme` (`@mondarth/myst-theme`) is a mystmd site template: a set's pages rendered by the renderer
+([](myst-render.md)) in the Mondarth shell, for `myst start` and `myst build --html`. It is for previewing a set as
+it is written, and for sets published as static pages, such as internal sets on GitHub Pages; docs.mondarth.com
+renders a public set's uploads with the renderer itself.
+
+A set names it in its `myst.yml`, with Mondarth's plugins ([](myst-plugins.md)):
+
+```yaml
+project:
+  plugins:
+    - path/to/myst-plugins/dist/mondarth.mjs
+site:
+  template: path/to/myst-theme
+  options:
+    folders: true
+```
+
+The toolchain image will hold both, and `create-docs` write those lines (110f and 110g of the move to mystmd).
+
+## Trying a set
+
+`try` previews any set with the template, as it is now, Sphinx sets included:
+
+```bash
+pnpm --filter @mondarth/myst-theme try ../EMMA/docs            # myst start, on http://localhost:3000
+pnpm --filter @mondarth/myst-theme try ../EMMA/docs --build    # myst build --html
+```
+
+It copies the set into a scratch folder (`<tmp>/mondarth-docs-try/<parent>-<folder>`, as `EMMA-docs`), so nothing in
+the set changes, and builds the renderer and the plugins first where they are not. A set without a `myst.yml` is given
+one: its contents from its folders (`myst init --write-toc`), its pages' folders kept, and its manifest's title. Any
+set's is given the template and the plugins. Its `conf.py`'s substitutions are written in place, as the toolchain's preprocessor will.
+What a Sphinx set uses that mystmd does not read (`toctree`, `{doc}`, Sphinx's glossary) shows as mystmd's warnings,
+for the migration to fix. Edit the set, and try it again.
+
+## What it does
+
+`myst build --html`
+: mystmd runs the template's render command (`src/render.ts`) with the set's content on its content server. Every
+  page is written at its folder (`guide/setup/index.html`), with the search page, the content's files and the theme's,
+  every link relative. What a page holds that the renderer does not handle is reported as a warning line (`⚠️`), as
+  mystmd's own are, for a build to fail on.
+
+`myst start`
+: mystmd runs the template's preview server (`src/start.ts`), which renders each page as it is asked for, from what the
+  content server has then, so an edit shows at once. Its pages reload themselves when mystmd says the content has
+  changed. A page's address ends in a slash; one without is sent to it.
+
+Both frame the pages from the set's manifest (`mondarth-docs.json`) and the version being built (`DOCS_VERSION`, `dev`
+otherwise), as the Sphinx theme did: the footer links the set's source, where the manifest names one, and Mondarth's
+terms and privacy notice; a public set's header offers the way to sign in. mystmd runs a template's commands in the
+template's folder, so the set's is `MONDARTH_DOCS_DIR` where it is set, as the toolchain and `try` set it, or else the
+folder mystmd was run in.
+
+## Testing
+
+```bash
+pnpm --filter @mondarth/myst-theme test   # builds the renderer and the plugins, then the tests
+```
+
+The tests copy the renderer's fixture, give it the template, the plugins and a public set's manifest, and build it with
+`myst build --html`, checking the pages, the shell from the manifest, the plugins' content and a warning for what is not
+rendered; and preview it with `myst start`, checking a page is served with its reload script, and a missing one is not.
