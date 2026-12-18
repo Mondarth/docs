@@ -2,11 +2,12 @@ name: Release
 
 # Pushes to `main` (normally a merge from `dev`) are released:
 #
-#   1. CI runs in full, the theme in the browsers with it. Nothing is released unless it passes.
+#   1. CI runs in full, the theme and the renderer in the browsers with it. Nothing is released unless it passes.
 #   2. semantic-release runs for each package (`pnpm release`): it works out the package's version
 #      from the commits that change it, tags it `<package name>-v<version>`, writes its changelog
 #      and creates its GitHub release.
 #      create-docs, when released, is published to npm too.
+#      The renderer (@mondarth/myst-render) is only tagged: the site and the toolchain image build it from here.
 #   3. If the site was released, its image is built from the release's tag, for linux/amd64 and linux/arm64, and pushed
 #      to ghcr.io/mondarth/docs-site. If the theme was released, the toolchain image is built from the release's tag, for
 #      linux/amd64 and linux/arm64, and pushed to ghcr.io/mondarth/sphinx.
@@ -51,6 +52,7 @@ jobs:
       theme-tag: ${{ steps.release.outputs.theme-tag }}
       create-docs-tag: ${{ steps.release.outputs.create-docs-tag }}
       site-tag: ${{ steps.release.outputs.site-tag }}
+      render-tag: ${{ steps.release.outputs.render-tag }}
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the
       # protected branches. Each token expires within an hour.
@@ -199,7 +201,7 @@ jobs:
     needs: release
     if: >-
       needs.release.outputs.theme-tag != '' || needs.release.outputs.create-docs-tag != '' ||
-      needs.release.outputs.site-tag != ''
+      needs.release.outputs.site-tag != '' || needs.release.outputs.render-tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Get a release token

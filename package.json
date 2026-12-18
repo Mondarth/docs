@@ -25,6 +25,7 @@
     "commit": "cz",
     "test:theme": "docker build -q -f packages/sphinx-theme/Dockerfile -t mondarth-sphinx . >/dev/null && docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx python -m unittest -v",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "test:e2e:render": "playwright test --config tests/e2e/render.playwright.config.ts",
     "release": "pnpm --recursive --workspace-concurrency=1 exec semantic-release",
     "release:dry-run": "pnpm --recursive --workspace-concurrency=1 exec semantic-release --dry-run --no-ci"
   },

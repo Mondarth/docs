@@ -20,9 +20,18 @@ const lockfile = parseAllDocuments(readFileSync('pnpm-lock.yaml', 'utf8'))
   .map(document => document.toJS() as Lockfile | null)
   .find(document => document?.importers?.['.']?.devDependencies !== undefined);
 
+/** Every job that runs browser tests: those in Playwright's image. */
+const browserJobs = Object.entries(workflow.jobs).filter(([, job]) =>
+  job.container?.image?.startsWith('mcr.microsoft.com/playwright:'),
+);
+
 describe("the browser tests' image", () => {
-  it('is the release of Playwright the tests run with', () => {
-    const image = workflow.jobs.e2e?.container?.image ?? '';
+  it("runs the theme's tests and the renderer's", () => {
+    expect(browserJobs.map(([name]) => name).sort()).toEqual(['e2e', 'render-e2e']);
+  });
+
+  it.each(browserJobs)('is, in %s, the release of Playwright the tests run with', (_, job) => {
+    const image = job.container?.image ?? '';
     const version = /^mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-\w+$/.exec(image)?.[1];
     const installed = lockfile?.importers?.['.']?.devDependencies?.['@playwright/test']?.version;
     expect(version, image).toBeDefined();

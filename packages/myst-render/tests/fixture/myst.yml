@@ -1,0 +1,18 @@
+# The renderer's fixture: a set using every element Mondarth's sets use, built by mystmd (`pnpm fixture`) and rendered
+# with the built renderer, for its end-to-end tests.
+version: 1
+project:
+  title: Fixture docs
+  toc:
+    - file: index.md
+    - file: guide/index.md
+      children:
+        - file: guide/writing.md
+        - file: guide/code.md
+    - file: reference/index.md
+      children:
+        - file: reference/glossary.md
+        - file: reference/images.md
+site:
+  options:
+    folders: true

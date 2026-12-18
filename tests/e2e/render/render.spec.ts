@@ -1,0 +1,203 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+import type { Page } from '@playwright/test';
+
+/**
+ * The renderer's fixture (packages/myst-render/tests/fixture), as a reader meets it: served at /html/ rather than at
+ * the host's root, so that every test shows its links work wherever a set is served from.
+ */
+const AT = '/html';
+
+/**
+ * The page fails if the browser reports an error, as a page can look right and still throw.
+ * @param page - The page
+ * @returns The errors reported
+ */
+function errorsOf(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+test('a page is in the Mondarth shell: the documentation brand, the skip link, and the footer with the version', async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/guide/writing/`);
+  const brand = page.getByRole('link', { name: 'Mondarth Docs: home' });
+  await expect(brand).toHaveAttribute('data-site', 'docs');
+  await expect(brand).toHaveAttribute('href', 'https://docs.mondarth.com/');
+  await expect(page.locator('body')).toHaveAttribute('data-site', 'docs');
+  await expect(page.getByRole('link', { name: 'Skip to the content' })).toHaveAttribute('href', '#main');
+  const footer = page.getByRole('contentinfo');
+  for (const label of ['Source', 'Terms', 'Privacy'])
+    await expect(footer.getByRole('link', { name: label })).toBeVisible();
+  await expect(footer).toContainText('Version dev');
+  // The fixture's set offers no way to sign in.
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the contents lead through the documentation, the page being read marked, its own sections beside it', async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/`);
+  const contents = page.getByRole('navigation', { name: 'Contents' });
+  // Collapsed to the current section: a section's pages show once it is opened.
+  await expect(contents.getByRole('link', { name: 'Writing' })).toHaveCount(0);
+  await contents.getByRole('link', { name: 'Guide' }).click();
+  await page.getByRole('navigation', { name: 'Contents' }).getByRole('link', { name: 'Writing' }).click();
+  await expect(page).toHaveURL(/\/html\/guide\/writing\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Writing' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Contents' }).getByRole('link', { name: 'Writing' }),
+  ).toHaveAttribute('aria-current', 'page');
+  const onThisPage = page.getByRole('navigation', { name: 'On this page' });
+  await onThisPage.getByRole('link', { name: 'Tables' }).click();
+  await expect(page).toHaveURL(/#tables$/);
+  // The next page, from its foot, and back.
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Next/ }).click();
+  await expect(page).toHaveURL(/\/html\/guide\/code\/$/);
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: /Previous/ })
+    .click();
+  await expect(page).toHaveURL(/\/html\/guide\/writing\/$/);
+  expect(errors).toEqual([]);
+});
+
+test('links within the content lead to their pages and sections', async ({ page }) => {
+  await page.goto(`${AT}/guide/writing/`);
+  const article = page.locator('article');
+  await article.getByRole('link', { name: 'the images’ figure' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/images\/#a-figure$/);
+  await expect(page.getByRole('figure')).toContainText('The card, captioned.');
+  await expect(page.getByRole('img', { name: 'The same card, as a figure' })).toBeVisible();
+  await page.goBack();
+  // A download's file is in the output.
+  const download = await article.getByRole('link', { name: 'the card' }).getAttribute('href');
+  expect((await page.request.get(new URL(download ?? '', page.url()).href)).status()).toBe(200);
+  await article.getByRole('link', { name: 'the lists' }).click();
+  await expect(page).toHaveURL(/#lists$/);
+});
+
+test('a glossary term leads to its definition', async ({ page }) => {
+  await page.goto(`${AT}/reference/glossary/`);
+  await page.locator('article').getByRole('link', { name: 'CI', exact: true }).click();
+  await expect(page).toHaveURL(/#term-ci$/i);
+  await expect(page.locator('dt:target')).toHaveText('CI');
+});
+
+test('search finds a page, and leads to it', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/guide/`);
+  await page.getByRole('searchbox', { name: 'Search the documentation' }).fill('figure');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/html\/search\/\?q=figure$/);
+  await expect(page.getByRole('searchbox', { name: 'Search the documentation' })).toHaveValue('figure');
+  const results = page.locator('#search-results');
+  await expect(results).toContainText('Pages found for “figure”');
+  await results.getByRole('link', { name: 'Images › A figure' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/images\/#a-figure$/);
+  expect(errors).toEqual([]);
+});
+
+test('code is highlighted, in colours for the light page and the dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${AT}/guide/code/`);
+  const token = page.locator('.mdr-docs-code .shiki span[style]').first();
+  const light = await token.evaluate(element => getComputedStyle(element).color);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await token.evaluate(element => getComputedStyle(element).color);
+  expect(dark).not.toBe(light);
+});
+
+test('a diagram is drawn from its source', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/guide/code/`);
+  await expect(page.locator('pre.mermaid svg')).toBeVisible();
+  await expect(page.locator('pre.mermaid svg')).toContainText('Build');
+  expect(errors).toEqual([]);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('a page reads in full: its content, its contents, and its links', async ({ page }) => {
+    await page.goto(`${AT}/guide/writing/`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Writing' })).toBeVisible();
+    await expect(page.getByRole('table')).toContainText('Apples');
+    await expect(page.getByRole('navigation', { name: 'Contents' }).getByRole('link', { name: 'Code' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: /Next/ }).click();
+    await expect(page).toHaveURL(/\/html\/guide\/code\/$/);
+    // A diagram shows as its source; code is highlighted all the same.
+    await expect(page.locator('pre.mermaid')).toContainText('flowchart LR');
+    await expect(page.locator('.mdr-docs-code .shiki').first()).toBeVisible();
+  });
+
+  test('the search page says what to do instead', async ({ page }) => {
+    await page.goto(`${AT}/search/?q=figure`);
+    await expect(page.getByText(/Searching needs JavaScript/)).toBeVisible();
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 760 } });
+
+  test('the page fits the screen, and the contents open from the header, over it, and close again', async ({
+    page,
+  }) => {
+    for (const path of ['/guide/writing/', '/guide/code/', '/reference/images/']) {
+      await page.goto(`${AT}${path}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
+    }
+    const toggle = page.getByRole('button', { name: 'Contents', exact: true });
+    const contents = page.getByRole('navigation', { name: 'Contents' });
+    await expect(contents).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(contents).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close the contents' })).toBeFocused();
+    await page.getByRole('button', { name: 'Close the contents' }).click();
+    await expect(contents).toBeHidden();
+    await expect(toggle).toBeFocused();
+    // Escape closes them too.
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+test('the page is dark where the reader prefers it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${AT}/`);
+  const light = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(dark).not.toBe(light);
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`has no accessibility violations axe can find, ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const path of [
+      '/',
+      '/guide/writing/',
+      '/guide/code/',
+      '/reference/glossary/',
+      '/reference/images/',
+      '/search/?q=figure',
+    ]) {
+      await page.goto(`${AT}${path}`);
+      if (path === '/guide/code/') await expect(page.locator('pre.mermaid svg')).toBeVisible();
+      if (path.startsWith('/search/')) await expect(page.locator('#search-results li').first()).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map(({ id, nodes }) => `${path} ${id}: ${String(nodes.length)}`)).toEqual([]);
+    }
+  });
+}

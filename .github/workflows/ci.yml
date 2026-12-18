@@ -47,6 +47,8 @@ jobs:
         run: pnpm typecheck:fallback
       - name: svelte-check (the site's components)
         run: pnpm --filter @mondarth/docs-site check
+      - name: svelte-check (the renderer's components)
+        run: pnpm --filter @mondarth/myst-render check
 
   lint:
     name: Lint
@@ -150,6 +152,35 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
+  # The renderer as a reader meets it: its fixture (packages/myst-render/tests/fixture), built by mystmd and rendered
+  # with the renderer just built, served one folder down, in each browser, side by side, in Playwright's own image as
+  # the theme's are.
+  render-e2e:
+    name: Renderer in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      # Firefox will not run as root.
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the renderer, and its fixture with it
+        run: pnpm --filter @mondarth/myst-render build && pnpm --filter @mondarth/myst-render fixture
+      - name: Playwright
+        run: pnpm test:e2e:render --project ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: render-report-${{ matrix.browser }}
+          path: tests/e2e/render-report
+          retention-days: 7
+
   # docs.mondarth.com as deployed: its nginx locations, in real nginx, in front of the built site and PostgreSQL, the
   # site answering and stopped (apps/site/tests/nginx).
   site-nginx:
@@ -190,7 +221,7 @@ jobs:
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [commits, typecheck, lint, unit, docs, e2e, site-nginx, site-image]
+    needs: [commits, typecheck, lint, unit, docs, e2e, render-e2e, site-nginx, site-image]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, or was skipped

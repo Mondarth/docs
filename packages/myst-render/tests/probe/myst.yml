@@ -1,0 +1,12 @@
+# The probe of what mystmd writes (tests/coverage.test.ts): a page using every directive and role mystmd knows, each
+# node type it writes for them to be in src/coverage.ts.
+version: 1
+project:
+  title: Probe
+  bibliography: [refs.bib]
+  toc:
+    - file: index.md
+    - file: other.md
+site:
+  options:
+    folders: true
