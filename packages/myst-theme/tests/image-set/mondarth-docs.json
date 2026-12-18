@@ -1,0 +1,12 @@
+{
+  "product": "sample",
+  "set": "developer",
+  "title": "Image test",
+  "audience": "internal",
+  "source": "https://github.com/Mondarth/docs",
+  "version": { "from": "package.json" },
+  "substitutions": {
+    "pdt": "{program}`pdt`",
+    "lsp": "{abbr}`LSP (Language Server Protocol)`"
+  }
+}

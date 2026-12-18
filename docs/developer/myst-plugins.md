@@ -35,16 +35,27 @@ The toolchain image will hold it, and `create-docs` write that line (110f and 11
   mystmd reports (⛔), which fails a set's build: mystmd itself still exits as if it succeeded, so the toolchain reads
   its log.
 
-## Substitutions: a preprocessor, not a plugin
+## Substitutions: a preprocessor
 
-MyST's substitutions (`{{pdt}}`, with `myst_substitutions` in a Sphinx `conf.py`) are not among the plugins. A
-substitution's value is MyST, such as `` {program}`pdt` ``, which mystmd must parse where it lands: by the time a
-plugin runs, mystmd has parsed the page, and a transform has no parser to read the value with. So they are expanded
-before mystmd reads a page, by the toolchain (110f of the move to mystmd): its build and preview commands write the set
-into a staging folder with each `{{name}}` replaced by its value's text, and run mystmd there, the preview rewriting a
-page in the staging folder as its source changes, which mystmd's own watch then picks up. As MyST's did, a
-substitution is left alone in code: a fenced block, or inline code. The set's substitutions are in its manifest
-(`mondarth-docs.json`), where the migration moves them from `conf.py`.
+MyST's substitutions (`{{pdt}}`, as `myst_substitutions` in a Sphinx `conf.py`) are a preprocessor, in the plugins
+too. A substitution's value is MyST, such as `` {program}`pdt` ``, which mystmd must parse where it lands; a transform
+runs after parsing, too late, so the preprocessor writes each `{{ name }}` as its value in a page's source, before
+mystmd parses it. The values are the set's manifest's (`mondarth-docs.json`):
+
+```json
+{
+  "substitutions": { "pdt": "{program}`pdt`" }
+}
+```
+
+As MyST-parser's did, a substitution in code is left alone: in a fenced code block, a directive whose content is not
+MyST (`{code}`, `{code-block}`, `{sourcecode}`, `{code-cell}`, `{literalinclude}`, `{mermaid}`, `{math}`, `{raw}`), or
+inline code; in any other directive, `{note}` or `{todo}` say, it is written. A name with no value is left as written.
+The preprocessor returns a source map, so mystmd reports what it finds in a page at its place as written.
+
+mystmd's releases have no preprocessors yet: they are in Mondarth's fork (Mondarth/mystmd, `feat/preprocessors`),
+offered upstream in jupyter-book/mystmd#852, which the toolchain image builds mystmd from ([](myst-theme.md)). A
+mystmd release ignores the preprocessor, and leaves `{{ name }}` as written.
 
 ## How the todolist is filled
 
