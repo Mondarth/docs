@@ -152,8 +152,8 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
-  # The renderer as a reader meets it: its fixture (packages/myst-render/tests/fixture), built by mystmd and rendered
-  # with the renderer just built, served one folder down, in each browser, side by side, in Playwright's own image as
+  # The renderer as a reader meets it: its fixture (packages/myst-render/tests/fixture), built by mystmd with
+  # Mondarth's plugins and rendered with the renderer, both just built, served one folder down, in each browser, side by side, in Playwright's own image as
   # the theme's are.
   render-e2e:
     name: Renderer in ${{ matrix.browser }}
@@ -170,8 +170,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - name: Build the renderer, and its fixture with it
-        run: pnpm --filter @mondarth/myst-render build && pnpm --filter @mondarth/myst-render fixture
+      - name: Build the renderer and Mondarth's plugins, and the fixture with them
+        run: >-
+          pnpm --filter @mondarth/myst-render build && pnpm --filter @mondarth/myst-plugins build &&
+          pnpm --filter @mondarth/myst-render fixture
       - name: Playwright
         run: pnpm test:e2e:render --project ${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
