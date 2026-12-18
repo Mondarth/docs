@@ -361,6 +361,33 @@ describe('the content', () => {
   });
 });
 
+describe('labels', () => {
+  it('give every block that can be labelled its id, for a cross-reference to reach', async () => {
+    const block = (type: string, id: string, extra: Partial<MystNode> = {}): MystNode => ({
+      type,
+      html_id: id,
+      ...extra,
+      children: [text(id)],
+    });
+    const article = await articleOf([
+      block('paragraph', 'p1'),
+      block('admonition', 'a1', { kind: 'note' }),
+      block('list', 'l1'),
+      block('table', 't1'),
+      block('blockquote', 'q1'),
+      block('aside', 's1'),
+      block('details', 'd1'),
+      block('div', 'v1'),
+      { type: 'code', html_id: 'c1', lang: 'shell', value: 'x' },
+      { type: 'code', html_id: 'c2', lang: 'klingon', value: 'x' },
+      { type: 'mermaid', html_id: 'm1', value: 'graph LR; a-->b' },
+    ]);
+    for (const id of ['p1', 'a1', 'l1', 't1', 'q1', 's1', 'd1', 'v1', 'c1', 'c2', 'm1']) {
+      expect(article, id).toContain(`id="${id}"`);
+    }
+  });
+});
+
 describe('a page that has moved', () => {
   it('sends the reader on to its page in the set, its head naming it, and says where for anyone it does not', async () => {
     const { html, unrendered } = await renderPage(SITE, pageOf([{ type: 'mdrRedirect', url: '/reference' }]), SHELL);

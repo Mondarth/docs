@@ -15,6 +15,8 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   readable without JavaScript, for the move from Sphinx to mystmd ([developer docs](docs/developer/myst-render.md)).
 - **The mystmd plugins**, `@mondarth/myst-plugins`: the roles and directives Mondarth's sets use that mystmd has not
   ([developer docs](docs/developer/myst-plugins.md)).
+- **The mystmd site template**, `@mondarth/myst-theme`: the renderer for `myst start` and `myst build --html`, with
+  `pnpm --filter @mondarth/myst-theme try <set>` to preview any set with it ([developer docs](docs/developer/myst-theme.md)).
 
 The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
 site follow. See the [documentation](docs/index.md).

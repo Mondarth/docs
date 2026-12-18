@@ -1,0 +1,12 @@
+# Mondarth's mystmd site template: a set's pages rendered by @mondarth/myst-render in the Mondarth shell, for
+# `myst start` (a preview that reloads as pages change) and `myst build --html` (static pages, every link relative).
+# Name this folder as the set's template: `site.template` in its myst.yml, or `--template`.
+myst: v1
+kind: site
+title: Mondarth docs
+description: Mondarth's documentation, in the Mondarth shell, rendered by @mondarth/myst-render
+build:
+  # In this workspace its dependencies are already installed, and mystmd runs this only where they are not.
+  install: pnpm install --frozen-lockfile
+  start: node src/start.ts
+  render: node src/render.ts

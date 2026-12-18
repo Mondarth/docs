@@ -105,6 +105,8 @@ test("Mondarth's plugins: programs, commands and rubrics, and the todos, listed 
   await page.goto(`${AT}/reference/`);
   await page.locator('article').getByRole('link', { name: 'Highlight more languages.' }).click();
   await expect(page).toHaveURL(/\/html\/guide\/code\/#todo-guide-code-1$/);
+  // The link reaches the todo itself, not just its page.
+  await expect(page.locator(':target')).toContainText('Highlight more languages.');
   await expect(page.getByRole('note').filter({ hasText: 'Todo' })).toContainText('Highlight more languages.');
   expect(errors).toEqual([]);
 });

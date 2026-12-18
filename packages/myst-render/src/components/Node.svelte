@@ -68,7 +68,7 @@
 
 {#if ['root', 'block', 'glossary', 'include'].includes(node.type)}{@render children()}
 {:else if node.type === 'text'}{node.value}
-{:else if node.type === 'paragraph'}<p>{@render children()}</p>
+{:else if node.type === 'paragraph'}<p id={node.html_id}>{@render children()}</p>
 {:else if node.type === 'heading'}<svelte:element this={`h${Math.min(Math.max(node.depth ?? 2, 1), 6)}`} id={node.html_id}
     >{@render children()}</svelte:element>
 {:else if node.type === 'strong'}<strong>{@render children()}</strong>
@@ -83,28 +83,28 @@
 {:else if node.type === 'abbreviation'}<abbr title={node.title}>{@render children()}</abbr>
 {:else if node.type === 'code'}
   {@const highlighted = context.code.get(node)}
-  {#if highlighted !== undefined}<div class="mdr-docs-code" data-lang={node.lang}>{@html highlighted}</div>
+  {#if highlighted !== undefined}<div class="mdr-docs-code" id={node.html_id} data-lang={node.lang}>{@html highlighted}</div>
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex: a code block scrolls sideways in its own box, which takes the
       focus so that a keyboard can scroll it, as Shiki's highlighted blocks do. -->
-    <div class="mdr-docs-code"><pre tabindex="0"><code>{node.value}</code></pre></div>
+    <div class="mdr-docs-code" id={node.html_id}><pre tabindex="0"><code>{node.value}</code></pre></div>
   {/if}
-{:else if node.type === 'mermaid'}<pre class="mermaid" data-label={context.messages.diagram}>{node.value}</pre>
+{:else if node.type === 'mermaid'}<pre class="mermaid" id={node.html_id} data-label={context.messages.diagram}>{node.value}</pre>
 {:else if node.type === 'link'}<a href={node.static === true && node.url !== undefined ? context.asset(node.url) : hrefOf(node.url)}
     >{@render children()}</a>
 {:else if node.type === 'span'}<span id={node.html_id} class={node.class}>{@render children()}</span>
-{:else if node.type === 'div'}<div class={node.class}>{@render children()}</div>
+{:else if node.type === 'div'}<div id={node.html_id} class={node.class}>{@render children()}</div>
 {:else if node.type === 'crossReference'}<a href={xrefOf(node)}
     >{#if kids.length > 0}{@render children()}{:else}{node.label ?? node.identifier}{/if}</a>
 {:else if node.type === 'list'}
-  {#if node.ordered === true}<ol class={{ 'mdr-docs-tight': node.spread !== true }} start={node.start === 1 ? undefined : node.start}
+  {#if node.ordered === true}<ol id={node.html_id} class={{ 'mdr-docs-tight': node.spread !== true }} start={node.start === 1 ? undefined : node.start}
       >{@render children()}</ol>
-  {:else}<ul class={{ 'mdr-docs-tight': node.spread !== true }}>{@render children()}</ul>{/if}
+  {:else}<ul id={node.html_id} class={{ 'mdr-docs-tight': node.spread !== true }}>{@render children()}</ul>{/if}
 {:else if node.type === 'listItem'}<li>{@render children()}</li>
 {:else if node.type === 'table'}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex: a table wider than the page scrolls in its own box, which takes
     the focus so that a keyboard can scroll it (axe's scrollable-region-focusable). -->
-  <div class="mdr-docs-table" tabindex="0">
+  <div class="mdr-docs-table" id={node.html_id} tabindex="0">
     <table>
       {#if head.length > 0}<thead>{#each head as row, i (i)}<Node node={row} {context} />{/each}</thead>{/if}
       <tbody>{#each body as row, i (i)}<Node node={row} {context} />{/each}</tbody>
@@ -118,7 +118,7 @@
 {:else if node.type === 'definitionTerm'}<dt id={node.html_id}>{@render children()}</dt>
 {:else if node.type === 'definitionDescription'}<dd>{@render children()}</dd>
 {:else if node.type === 'admonition'}
-  <div class="mdr-docs-admonition">
+  <div class="mdr-docs-admonition" id={node.html_id}>
     <Notice type={NOTICE[node.kind ?? node.class ?? 'note'] ?? 'note'} icon>{@render children()}</Notice>
   </div>
 {:else if node.type === 'admonitionTitle'}<p class="mdr-docs-admonition-title">{@render children()}</p>
@@ -144,9 +144,9 @@
     >
   </p>
 {:else if node.type === 'legend'}<div class="mdr-docs-legend">{@render children()}</div>
-{:else if node.type === 'blockquote'}<blockquote>{@render children()}</blockquote>
-{:else if node.type === 'aside'}<aside class="mdr-docs-aside">{@render children()}</aside>
-{:else if node.type === 'details'}<details>{@render children()}</details>
+{:else if node.type === 'blockquote'}<blockquote id={node.html_id}>{@render children()}</blockquote>
+{:else if node.type === 'aside'}<aside class="mdr-docs-aside" id={node.html_id}>{@render children()}</aside>
+{:else if node.type === 'details'}<details id={node.html_id}>{@render children()}</details>
 {:else if node.type === 'summary'}<summary>{@render children()}</summary>
 {:else if node.type === 'footnoteReference'}<sup class="mdr-docs-footnote-ref"
     ><a id={`fnref-${node.identifier ?? ''}`} href={`#fn-${node.identifier ?? ''}`}

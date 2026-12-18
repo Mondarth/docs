@@ -361,6 +361,22 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/myst-theme:
+    dependencies:
+      '@mondarth/myst-render':
+        specifier: workspace:*
+        version: link:../myst-render
+    devDependencies:
+      mystmd:
+        specifier: 1.15.0
+        version: 1.15.0
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
   packages/sphinx-theme:
     devDependencies:
       '@mondarth/design-tokens':
