@@ -79,6 +79,9 @@ test('links within the content lead to their pages and sections', async ({ page 
   await expect(page.getByRole('figure')).toContainText('The card, captioned.');
   await expect(page.getByRole('img', { name: 'The same card, as a figure' })).toBeVisible();
   await page.goBack();
+  // A download's file is in the output.
+  const download = await article.getByRole('link', { name: 'the card' }).getAttribute('href');
+  expect((await page.request.get(new URL(download ?? '', page.url()).href)).status()).toBe(200);
   await article.getByRole('link', { name: 'the lists' }).click();
   await expect(page).toHaveURL(/#lists$/);
 });

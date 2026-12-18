@@ -7,12 +7,14 @@ playwright-report/
 test-results/
 docs/_build/
 packages/myst-render/tests/fixture/_build/
+packages/myst-render/tests/probe/_build/
 tests/e2e/render-results/
 tests/e2e/render-report/
 CHANGELOG.md
 # Prettier does not understand MyST: it re-indents directive fences and definition lists.
 docs/**/*.md
 packages/myst-render/tests/fixture/**/*.md
+packages/myst-render/tests/probe/**/*.md
 # The Sphinx theme's templates are Jinja, which Prettier reads as HTML and would rearrange; its generated parts too.
 packages/sphinx-theme/mondarth_sphinx_theme/**/*.html
 packages/sphinx-theme/mondarth_sphinx_theme/static/

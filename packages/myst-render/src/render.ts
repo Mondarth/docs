@@ -286,14 +286,16 @@ export async function renderSite(
 }
 
 /**
- * The content's files a page shows: its images, as mystmd addresses them from the site's root.
+ * The content's files a page shows or links to: its images, and its downloads, as mystmd addresses them from the
+ * site's root.
  * @param mdast - The page's content
  * @returns Their URLs
  */
 function contentFilesOf(mdast: MystNode): string[] {
   const urls: string[] = [];
   const walk = (node: MystNode): void => {
-    if (node.type === 'image' && node.url?.startsWith('/') === true) urls.push(node.url);
+    const file = node.type === 'image' || (node.type === 'link' && node.static === true);
+    if (file && node.url?.startsWith('/') === true) urls.push(node.url);
     node.children?.forEach(walk);
   };
   walk(mdast);

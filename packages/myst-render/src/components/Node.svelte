@@ -1,6 +1,6 @@
 <!--
   One node of a page's content, and what it holds, as HTML: every element the sets use, and the common MyST ones
-  beside them (nodes.ts). A node with no rendering here shows the text it holds.
+  beside them (coverage.ts). A node with no rendering here shows what it holds.
 -->
 <script lang="ts">
   import { Notice } from '@mondarth/ui';
@@ -65,7 +65,7 @@
 
 {#snippet children()}{#each kids as child, i (i)}<Node node={child} {context} />{/each}{/snippet}
 
-{#if node.type === 'root' || node.type === 'block' || node.type === 'glossary'}{@render children()}
+{#if ['root', 'block', 'glossary', 'include'].includes(node.type)}{@render children()}
 {:else if node.type === 'text'}{node.value}
 {:else if node.type === 'paragraph'}<p>{@render children()}</p>
 {:else if node.type === 'heading'}<svelte:element this={`h${Math.min(Math.max(node.depth ?? 2, 1), 6)}`} id={node.html_id}
@@ -89,7 +89,10 @@
     <div class="mdr-docs-code"><pre tabindex="0"><code>{node.value}</code></pre></div>
   {/if}
 {:else if node.type === 'mermaid'}<pre class="mermaid" data-label={context.messages.diagram}>{node.value}</pre>
-{:else if node.type === 'link'}<a href={hrefOf(node.url)}>{@render children()}</a>
+{:else if node.type === 'link'}<a href={node.static === true && node.url !== undefined ? context.asset(node.url) : hrefOf(node.url)}
+    >{@render children()}</a>
+{:else if node.type === 'span'}<span id={node.html_id} class={node.class}>{@render children()}</span>
+{:else if node.type === 'div'}<div class={node.class}>{@render children()}</div>
 {:else if node.type === 'crossReference'}<a href={xrefOf(node)}
     >{#if kids.length > 0}{@render children()}{:else}{node.label ?? node.identifier}{/if}</a>
 {:else if node.type === 'list'}
@@ -128,6 +131,9 @@
   <!-- svelte-ignore a11y_figcaption_parent: a caption is a container's child in mystmd's content, and so rendered
     in the <figure> its container is. -->
   <figcaption>{@render children()}</figcaption>
+{:else if node.type === 'captionNumber'}<strong class="mdr-docs-caption-number">{@render children()}</strong>{' '}
+{:else if node.type === 'embed'}{@render children()}
+{:else if node.type === 'si' || node.type === 'chemicalFormula'}<span class={`mdr-docs-${node.type}`}>{node.value}</span>
 {:else if node.type === 'legend'}<div class="mdr-docs-legend">{@render children()}</div>
 {:else if node.type === 'blockquote'}<blockquote>{@render children()}</blockquote>
 {:else if node.type === 'aside'}<aside class="mdr-docs-aside">{@render children()}</aside>

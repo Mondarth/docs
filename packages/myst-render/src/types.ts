@@ -27,6 +27,8 @@ export interface MystNode {
   readonly title?: string;
   readonly width?: string;
   readonly enumerator?: string;
+  /** Whether a link is to one of the content's files, as `{download}` writes, which the output then holds. */
+  readonly static?: boolean;
 }
 
 /** A page's file in the site output, `content/<slug>.json`. */

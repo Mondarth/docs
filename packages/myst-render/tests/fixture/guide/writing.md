@@ -71,4 +71,4 @@ Hidden until opened.
 ## Links
 
 Back to [the lists](#lists), on to [the glossary](../reference/glossary.md), over to
-[the images' figure](../reference/images.md#a-figure), or out to [mystmd](https://mystmd.org).
+[the images' figure](../reference/images.md#a-figure), or out to [mystmd](https://mystmd.org). Download {download}`the card <../images/sample.svg>`.

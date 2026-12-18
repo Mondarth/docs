@@ -28,14 +28,18 @@ with `site.options.folders: true` in its `myst.yml`; without it, it flattens eve
 
 ## Content it renders
 
-Everything Mondarth's sets use: headings, paragraphs, emphasis, inline code, keyboard keys, links and
-cross-references, lists, tables, definition lists and the glossary, admonitions (as `@mondarth/ui`'s `Notice`), code,
-mermaid diagrams, images and figures, quotes, footnotes and dropdowns. `src/components/Node.svelte` renders each, and
-`src/nodes.ts` lists them.
+Everything Mondarth's sets use, and more: [](myst-render-coverage.md) lists every node type mystmd writes, what the
+renderer makes of those it handles and where it falls short, and what a page shows for those it does not yet.
+`src/components/Node.svelte` renders each.
 
-Whatever else a page holds is shown as the text it holds and reported: an unknown directive or role, maths, tabs. Raw
-HTML is left out, as a page's HTML is the renderer's alone. `renderSite` returns what it reported for each page, for a
-set's build to fail on.
+That page is written from `src/coverage.ts`, the one record of the renderer's coverage: change that, with the
+rendering, then run `pnpm --filter @mondarth/myst-render coverage`. Tests fail while the page differs from it, while
+a type it calls handled has no rendering in `Node.svelte`, and on any node type mystmd writes that it does not list:
+a probe (`tests/probe`) uses every directive and role mystmd knows, so an upgrade that brings a new one shows.
+
+Whatever a page holds that is not handled is shown as best it can be, as the coverage page says, and reported. Raw
+HTML is left out, as a page's HTML is the renderer's alone. `renderSite` returns what it reported for each page, for
+a set's build to fail on.
 
 ## Using it
 

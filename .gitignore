@@ -14,6 +14,7 @@ test-results/
 tests/e2e/render-results/
 tests/e2e/render-report/
 packages/myst-render/tests/fixture/_build/
+packages/myst-render/tests/probe/_build/
 
 # Documentation
 docs/_build/

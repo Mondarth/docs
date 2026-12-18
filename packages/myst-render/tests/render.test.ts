@@ -323,6 +323,34 @@ describe('the content', () => {
     expect(article).toContain('<hr/>');
   });
 
+  it('renders spans and divs with their classes, numbered captions, quantities and formulae', async () => {
+    const article = await articleOf([
+      { type: 'span', html_id: 's', class: 'c', children: [text('span')] },
+      { type: 'div', class: 'd', children: [text('div')] },
+      {
+        type: 'caption',
+        children: [
+          { type: 'paragraph', children: [{ type: 'captionNumber', children: [text('Figure 1:')] }, text('Cap')] },
+        ],
+      },
+      { type: 'si', value: '5 m' },
+      { type: 'chemicalFormula', value: 'H2O' },
+      { type: 'include', children: [text('included')] },
+    ]);
+    expect(article).toContain('<span id="s" class="c">span</span>');
+    expect(article).toContain('<div class="d">div</div>');
+    expect(article).toContain('<p><strong class="mdr-docs-caption-number">Figure 1:</strong> Cap</p>');
+    expect(article).toContain('<span class="mdr-docs-si">5 m</span>');
+    expect(article).toContain('<span class="mdr-docs-chemicalFormula">H2O</span>');
+    expect(article).toContain('included');
+  });
+
+  it('links a download to its file in the output', async () => {
+    expect(await articleOf([{ type: 'link', url: '/data-abc.csv', static: true, children: [text('data')] }])).toContain(
+      '<a href="../../build/data-abc.csv">data</a>',
+    );
+  });
+
   it('leaves raw HTML out, and shows what an unknown directive holds', async () => {
     const article = await articleOf([
       { type: 'raw', lang: 'html', value: '<script>alert(1)</script>' },

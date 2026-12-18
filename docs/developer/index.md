@@ -6,6 +6,7 @@
 design
 theme
 myst-render
+myst-render-coverage
 create-docs
 site
 deploy
