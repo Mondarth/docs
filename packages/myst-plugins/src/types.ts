@@ -65,10 +65,35 @@ export interface TransformSpec {
   plugin(): (tree: Node, file: File) => void;
 }
 
+/** Where the source a preprocessor is given comes from. */
+export interface PreprocessorContext {
+  readonly path: string;
+  readonly kind: 'markdown' | 'notebook-cell';
+}
+
+/** A source map (version 3), from a preprocessor's output back to its input. */
+export interface SourceMap {
+  readonly version: number;
+  readonly mappings: string;
+  readonly sources: readonly (string | null)[];
+  readonly names: readonly string[];
+}
+
+/**
+ * A preprocessor: a page's source text changed before mystmd parses it. mystmd runs these from Mondarth's fork
+ * (Mondarth/mystmd, `feat/preprocessors`, offered upstream in jupyter-book/mystmd#852); mystmd's releases ignore them.
+ */
+export interface PreprocessorSpec {
+  readonly name: string;
+  readonly doc: string;
+  run(source: string, context: PreprocessorContext): string | { source: string; map?: SourceMap };
+}
+
 /** A plugin, as a plugin file's default export. */
 export interface Plugin {
   readonly name: string;
   readonly directives: readonly DirectiveSpec[];
   readonly roles: readonly RoleSpec[];
   readonly transforms: readonly TransformSpec[];
+  readonly preprocessors: readonly PreprocessorSpec[];
 }

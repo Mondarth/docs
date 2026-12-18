@@ -315,9 +315,15 @@ importers:
 
   packages/myst-plugins:
     devDependencies:
+      '@jridgewell/trace-mapping':
+        specifier: ^0.3.31
+        version: 0.3.31
       '@mondarth/myst-render':
         specifier: workspace:*
         version: link:../myst-render
+      magic-string:
+        specifier: ^1.4.5
+        version: 1.4.5
       mystmd:
         specifier: 1.15.0
         version: 1.15.0
