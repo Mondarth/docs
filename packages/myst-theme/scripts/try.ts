@@ -1,13 +1,17 @@
 /**
  * Tries a documentation set with mystmd and this template, before it moves from Sphinx:
  *
- *     pnpm --filter @mondarth/myst-theme try <set folder> [--build]
+ *     pnpm --filter @mondarth/myst-theme try <set folder> [--build] [--host <address>] [--port <port>]
  *
  * The set is copied into a scratch folder (`<tmp>/mondarth-docs-try/<parent>-<folder>`, cleared each time), so nothing in it
  * changes. A set without a myst.yml is given one: its contents from its folders (`myst init --write-toc`), this
  * template, Mondarth's plugins, and its pages' folders kept. Its conf.py's substitutions (`{{pdt}}`) are written in
  * place, as the toolchain's preprocessor will. Then mystmd previews it (`myst start`, on http://localhost:3000), or,
  * with `--build`, builds it (`myst build --html`, into the copy's `_build/html`).
+ *
+ * The preview answers on localhost alone, unless `--host` says where else: `--host 0.0.0.0`, for a browser outside the
+ * container or machine it runs in. `--port` moves it from 3000; its content server, which the pages' reload listens
+ * to, is on the port 1000 above.
  *
  * The renderer and the plugins are built first where they are not. What the copy shows is the set as it is now: edit
  * the set, and try it again.
@@ -26,11 +30,37 @@ const myst = join(template, 'node_modules', '.bin', 'myst');
 const plugins = join(packages, 'myst-plugins', 'dist', 'mondarth.mjs');
 const renderer = join(packages, 'myst-render', 'dist', 'index.js');
 
+const USAGE =
+  'Usage: pnpm --filter @mondarth/myst-theme try <set folder> [--build] [--host <address>] [--port <port>]\n';
 const args = process.argv.slice(2);
-const build = args.includes('--build');
-const given = args.find(arg => !arg.startsWith('--'));
-if (given === undefined) {
-  process.stderr.write('Usage: pnpm --filter @mondarth/myst-theme try <set folder> [--build]\n');
+const options = new Map<string, string>();
+const positional: string[] = [];
+for (let at = 0; at < args.length; at++) {
+  const arg = args[at] ?? '';
+  const [name, inline] = arg.split('=', 2) as [string, string | undefined];
+  if (name === '--host' || name === '--port') {
+    const value = inline ?? args[++at];
+    if (value === undefined || value === '') {
+      process.stderr.write(`${name} needs a value\n${USAGE}`);
+      process.exit(2);
+    }
+    options.set(name, value);
+  } else if (arg === '--build') options.set(arg, '');
+  else if (arg.startsWith('--')) {
+    process.stderr.write(`Unknown option ${arg}\n${USAGE}`);
+    process.exit(2);
+  } else positional.push(arg);
+}
+const build = options.has('--build');
+const host = options.get('--host');
+const port = Number(options.get('--port') ?? 3000);
+if (!Number.isInteger(port) || port < 1 || port > 64535) {
+  process.stderr.write(`--port must be a port number\n${USAGE}`);
+  process.exit(2);
+}
+const given = positional[0];
+if (given === undefined || positional.length > 1) {
+  process.stderr.write(USAGE);
   process.exit(2);
 }
 // pnpm runs this in the package's folder: a relative folder is the one it was named from.
@@ -113,7 +143,17 @@ document.setIn(['site', 'template'], template);
 writeFileSync(config, document.toString());
 
 process.stdout.write(`Trying ${set}, copied to ${copy}\n`);
-run(myst, build ? ['build', '--html'] : ['start'], copy, {
+// mystmd answers on localhost alone unless told to keep HOST (--keep-host), for its content server and the template's.
+const preview = [
+  'start',
+  '--port',
+  String(port),
+  '--server-port',
+  String(port + 1000),
+  ...(host === undefined ? [] : ['--keep-host']),
+];
+run(myst, build ? ['build', '--html'] : preview, copy, {
   MONDARTH_DOCS_DIR: copy,
+  ...(host !== undefined && { HOST: host }),
 });
 if (build) process.stdout.write(`Built into ${join(copy, '_build', 'html')}\n`);

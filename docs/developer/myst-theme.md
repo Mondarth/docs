@@ -26,7 +26,13 @@ The toolchain image will hold both, and `create-docs` write those lines (110f an
 ```bash
 pnpm --filter @mondarth/myst-theme try ../EMMA/docs            # myst start, on http://localhost:3000
 pnpm --filter @mondarth/myst-theme try ../EMMA/docs --build    # myst build --html
+pnpm --filter @mondarth/myst-theme try ../EMMA/docs --host 0.0.0.0 --port 3300
 ```
+
+The preview answers on localhost alone, unless `--host` says where else: `--host 0.0.0.0` lets a browser outside the
+container or virtual machine it runs in reach it, at the machine's address. `--port` moves it from 3000. mystmd's
+content server, which each page's reload listens to, is on the port 1000 above (4000, or 4300 with `--port 3300`), so a
+port forwarded to a container needs that one too.
 
 It copies the set into a scratch folder (`<tmp>/mondarth-docs-try/<parent>-<folder>`, as `EMMA-docs`), so nothing in
 the set changes, and builds the renderer and the plugins first where they are not. A set without a `myst.yml` is given
