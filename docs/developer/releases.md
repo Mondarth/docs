@@ -9,6 +9,14 @@ A package that builds from another is released by the other's commits too: the f
 template (`packages/myst-theme`) name the renderer, which their images hold, and the template the plugins too: a change
 to the renderer alone releases both, and both images are built with it.
 
+`release-monorepo.js` is the repository's own, so no update reaches it, and CI makes no release: after any semantic-release
+major bump, run a release's dry run, which says each package's next version and its notes, without releasing:
+
+```shell
+cd packages/myst-theme
+GITHUB_TOKEN=$(gh auth token) pnpm exec semantic-release --dry-run --no-ci --branches <branch>   # the bump's branch, pushed
+```
+
 The theme, `@mondarth/sphinx-theme`, is not published to a registry. Its release sets its version in `package.json`
 and `pyproject.toml`, writes its changelog, and the release workflow (`.github/workflows/release.yml`) then:
 

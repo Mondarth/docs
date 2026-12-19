@@ -6,6 +6,9 @@
  *
  * Its steps wrap the configured plugins' as semantic-release-monorepo's do: the commits each sees are the package's,
  * its notes and messages name the package's tag (`<name>-v<version>`), and its tags are the package's.
+ *
+ * It mirrors semantic-release-monorepo 8.0.2 (its index.js and only-package-commits.js), the last release when it
+ * replaced it: compare against that version when looking for a fix to bring across.
  */
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
