@@ -9,7 +9,7 @@ import { MANIFEST, manifestText } from './manifest.js';
 import {
   type SetLayout,
   composeYaml,
-  confPy,
+  mystYml,
   gitignore,
   indexMd,
   scriptsOf,
@@ -18,7 +18,7 @@ import {
 } from './templates.js';
 
 /**
- * Writes a set, or brings it up to date. A set owns its manifest, conf.py and first page: written once, never again.
+ * Writes a set, or brings it up to date. A set owns its manifest, myst.yml and first page: written once, never again.
  * What is generated (its compose.yaml and .gitignore, its workflow, its package.json scripts) is written again each
  * run; the lock file records what was written, so that a change made by hand is told from create-docs' own, kept, and
  * shown, unless `force` replaces it.
@@ -130,7 +130,7 @@ export async function scaffold({ root, layout, force, toolVersion }: ScaffoldOpt
   // The set's own: written once.
   const owned: [string, string][] = [
     [join(dir, MANIFEST), manifestText(manifest)],
-    [join(dir, 'conf.py'), confPy(manifest)],
+    [join(dir, 'myst.yml'), mystYml(manifest)],
     [join(dir, 'index.md'), indexMd(manifest)],
   ];
   for (const [path, text] of owned) {

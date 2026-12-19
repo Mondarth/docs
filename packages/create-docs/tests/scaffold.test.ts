@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { LOCK, PACKAGE, type Report, scaffold } from '../src/scaffold.js';
+import { IMAGE_PLUGINS, IMAGE_TEMPLATE } from '../src/templates.js';
 import { INTERNAL, PUBLIC, layoutOf, packageJsonOf, read, repository } from './fixtures.js';
 
 const outcomes = (reports: Report[]): Record<string, string> =>
@@ -21,7 +22,7 @@ describe('writing a set', () => {
 
     expect(outcomes(reports)).toEqual({
       'packages/extension/docs/mondarth-docs.json': 'created',
-      'packages/extension/docs/conf.py': 'created',
+      'packages/extension/docs/myst.yml': 'created',
       'packages/extension/docs/index.md': 'created',
       'packages/extension/docs/.gitignore': 'created',
       'packages/extension/docs/compose.yaml': 'created',
@@ -32,7 +33,16 @@ describe('writing a set', () => {
       [`package.json#devDependencies.${PACKAGE}`]: 'created',
     });
     expect(JSON.parse(await read(root, 'packages/extension/docs/mondarth-docs.json'))).toEqual(PUBLIC);
-    expect(await read(root, 'packages/extension/docs/conf.py')).toContain('configure(globals())');
+    const config = await read(root, 'packages/extension/docs/myst.yml');
+    // The toolchain image's template and Mondarth's plugins, which its build needs; the first page, its contents.
+    expect(config).toContain(`template: ${IMAGE_TEMPLATE}`);
+    expect(config).toContain(`- ${IMAGE_PLUGINS}`);
+    expect(config).toContain('- file: "index.md"');
+    expect(config).toContain('title: "EMMA browser extension"');
+    expect(await read(root, 'packages/extension/docs/index.md')).not.toContain('toctree');
+    const compose = await read(root, 'packages/extension/docs/compose.yaml');
+    expect(compose).toContain('ghcr.io/mondarth/myst:0');
+    expect(compose).toContain("'${DOCS_RELOAD_PORT:-8001}:${DOCS_RELOAD_PORT:-8001}'");
     const packageJson = await packageJsonOf(root);
     expect(packageJson.scripts.test).toBe('vitest');
     expect(packageJson.scripts['docs:extension:build']).toContain('-f packages/extension/docs/compose.yaml');
@@ -65,15 +75,15 @@ describe('writing a set', () => {
     expect(await read(root, 'package.json')).toBe(before);
   });
 
-  it('never writes again what the set owns: its manifest, conf.py and pages', async () => {
+  it('never writes again what the set owns: its manifest, myst.yml and pages', async () => {
     const root = await repository();
     const options = { root, layout: layoutOf(PUBLIC, 'docs'), force: true, toolVersion: '0.1.0' };
     await scaffold(options);
-    await writeFile(join(root, 'docs/conf.py'), 'mine\n');
+    await writeFile(join(root, 'docs/myst.yml'), 'mine\n');
     await writeFile(join(root, 'docs/index.md'), '# Mine\n');
     const reports = await scaffold({ ...options, layout: layoutOf({ ...PUBLIC, title: 'Renamed' }, 'docs') });
-    expect(outcomes(reports)['docs/conf.py']).toBe('kept');
-    expect(await read(root, 'docs/conf.py')).toBe('mine\n');
+    expect(outcomes(reports)['docs/myst.yml']).toBe('kept');
+    expect(await read(root, 'docs/myst.yml')).toBe('mine\n');
     expect(await read(root, 'docs/index.md')).toBe('# Mine\n');
     expect(JSON.parse(await read(root, 'docs/mondarth-docs.json'))).toEqual(PUBLIC);
   });

@@ -8,6 +8,7 @@ import { parseArgs, promisify } from 'node:util';
 
 import { type Finding, type Gh, check, gh, setupStep } from './check.js';
 import { CreateDocsError } from './errors.js';
+import { migrate } from './migrate.js';
 import {
   AUDIENCES,
   type Audience,
@@ -22,12 +23,13 @@ import { type Report, readLock, scaffold } from './scaffold.js';
 import { KEY_VARIABLE, PUBLISHERS, type Publisher, type SetLayout } from './templates.js';
 import { documentedPackage, tagPrefixOf } from './version.js';
 
-const HELP = `Adds a documentation set, built with Mondarth's Sphinx theme, to the repository, or brings it up to date.
+const HELP = `Adds a documentation set, built with mystmd and Mondarth's theme, to the repository, or brings it up to date.
 Run it from the repository's root.
 
   create-docs [options]          write the set in --dir, or bring it up to date
   create-docs check [--dir]      check the repository is set up to publish the set
   create-docs version [--dir]    print the version of the package the set documents
+  create-docs migrate [--dir]    move a Sphinx set to mystmd, in place, then bring it up to date
   create-docs publish --dir <dir> --version <version>
                                  upload a public set's build to docs.mondarth.com (key: ${KEY_VARIABLE})
 
@@ -196,6 +198,9 @@ async function create(io: Io, values: Values): Promise<number> {
     throw new CreateDocsError("Run create-docs from the repository's root, where its package.json is");
   }
   const dir = checkedDir(values.dir);
+  if ((await exists(join(root, dir, 'conf.py'))) && !(await exists(join(root, dir, 'myst.yml')))) {
+    throw new CreateDocsError(`${dir} is a Sphinx set: \`create-docs migrate --dir ${dir}\` moves it to mystmd first`);
+  }
   const lock = await readLock(root, dir);
   const existing = await readManifest(join(root, dir));
   if (existing !== undefined) io.out(`Bringing ${dir} up to date: its manifest, ${dir}/mondarth-docs.json, is kept.\n`);
@@ -269,6 +274,21 @@ export async function main(argv: string[], io: Io): Promise<number> {
       const findings = await check(manifest, values.branch ?? lock?.layout.branch ?? 'main', io.gh);
       printFindings(io, findings);
       return findings.every(finding => finding.ok) ? 0 : 1;
+    }
+    case 'migrate': {
+      const dir = checkedDir(values.dir);
+      if (!(await exists(join(io.cwd, 'package.json')))) {
+        throw new CreateDocsError("Run create-docs from the repository's root, where its package.json is");
+      }
+      const { done, notes } = await migrate(join(io.cwd, dir));
+      io.out(`Moved ${dir} from Sphinx to mystmd:\n`);
+      for (const line of done) io.out(`  ✓ ${line}\n`);
+      if (notes.length > 0) {
+        io.out('\nTo look at:\n');
+        for (const line of notes) io.out(`  ! ${line}\n`);
+      }
+      io.out(`\nIts generated files, for mystmd:\n`);
+      return create(io, { ...values, 'no-check': true });
     }
     case 'version': {
       io.out(`${(await documentedPackage(io.cwd, await requireManifest(folder))).version}\n`);
