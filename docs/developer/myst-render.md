@@ -1,9 +1,8 @@
 # The renderer
 
 `packages/myst-render` (`@mondarth/myst-render`) renders mystmd's site output as HTML pages in the Mondarth shell. It
-is the first part of moving the documentation from Sphinx to mystmd: docs.mondarth.com will render each set's upload
-with it, and a static site template will wrap it for `myst start` and `myst build --html`. Until those land, the sets
-still build with Sphinx and the theme ([](theme.md)).
+renders each set's upload on docs.mondarth.com ([](site.md)), and the site template wraps it for `myst start` and
+`myst build --html` ([](myst-theme.md)).
 
 ## What it renders
 
