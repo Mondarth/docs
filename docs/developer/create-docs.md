@@ -80,8 +80,10 @@ mystmd image. It:
 - writes a page that redirected with raw HTML as Mondarth's `{redirect}`;
 - labels each heading a link names by its anchor, as Sphinx made it (`(anchor)=`), so the link holds, and mystmd does
   not warn of an implicit reference; a heading whose text repeats in its page is labelled each time;
-- drops `orphan` from a page's frontmatter, and sphinxcontrib-mermaid's options, a caption written as a figure;
-- says what is left to look at: a page in no `toctree`, a link to an anchor no heading has, `_static/` and
+- drops `orphan` from a page's frontmatter, listing the page in the contents as `hidden: true` if no `toctree` lists
+  it, as mystmd builds only the pages its contents list (a page that has moved is an orphan, mostly); and drops
+  sphinxcontrib-mermaid's options, a caption written as a figure;
+- says what is left to look at: a page in no `toctree` that is no orphan, a link to an anchor no heading has, `_static/` and
   `_templates/`.
 
 A git repository keeps what was there: `git diff` shows what it changed. Build the set (`pnpm docs:<name>:build`) to see
