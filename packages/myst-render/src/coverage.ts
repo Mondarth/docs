@@ -210,9 +210,27 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   mystTarget: { status: 'handled', from: '`(label)=`', as: 'Nothing: mystmd has moved the label onto what it labels' },
   target: { status: 'handled', from: '`(label)=`', as: 'Nothing: mystmd has moved the label onto what it labels' },
 
+  // Maths, and video.
+  math: {
+    status: 'handled',
+    from: '`$$`, `{math}`',
+    as: 'A formula set apart, rendered as the page is (KaTeX): HTML in its stylesheet and fonts, and MathML for screen readers, its number at its right',
+    limits: 'TeX KaTeX cannot read fails the build.',
+  },
+  inlineMath: {
+    status: 'handled',
+    from: '`$x$`, `{math}`',
+    as: 'A formula in its text, rendered as a set-apart one is',
+  },
+  iframe: {
+    status: 'handled',
+    from: '`{iframe}`',
+    as: "A video of YouTube (from youtube-nocookie.com) or Vimeo (without tracking), framed at 16:9, loaded only as the reader reaches it, its caption the figure's",
+    limits:
+      'Any other address fails the build: a page frames no other site. Its height, alignment and placeholder image are ignored.',
+  },
+
   // Not handled.
-  math: { status: 'unsupported', from: '`$$`, `{math}`', shows: 'Its TeX source, as code' },
-  inlineMath: { status: 'unsupported', from: '`$x$`, `{math}`', shows: 'Its TeX source, as code' },
   tabSet: { status: 'unsupported', from: '`{tab-set}`', shows: 'Its tabs, one after another' },
   tabItem: { status: 'unsupported', from: '`{tab-item}`', shows: "Its content, without the tab's title" },
   card: {
@@ -225,7 +243,6 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   footer: { status: 'unsupported', from: "A card's `:footer:`", shows: 'Its text' },
   grid: { status: 'unsupported', from: '`{grid}`', shows: 'Its items, one after another' },
   'grid-item': { status: 'unsupported', from: '`{grid-item}`', shows: 'Its content' },
-  iframe: { status: 'unsupported', from: '`{iframe}`', shows: 'Nothing' },
   cite: {
     status: 'unsupported',
     from: '`{cite}`, `@key`',

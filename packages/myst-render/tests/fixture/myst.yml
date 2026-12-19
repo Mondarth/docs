@@ -16,6 +16,7 @@ project:
       children:
         - file: reference/glossary.md
         - file: reference/images.md
+        - file: reference/media.md
         # A page that has moved, as migrate lists an orphan Sphinx built: rendered, out of the contents.
         - file: reference/moved.md
           hidden: true

@@ -4,8 +4,8 @@
  * shared theme and its tokens, the documentation's own, and the components' styles) and the script, with the diagrams'
  * renderer in chunks of its own, fetched only by a page with a diagram.
  */
-import { readFile, rm, writeFile } from 'node:fs/promises';
-import { builtinModules } from 'node:module';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { builtinModules, createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -80,4 +80,19 @@ await writeFile(
   `${await readFile(stylesheet, 'utf8')}\n/* The components' styles: @mondarth/ui's, and the renderer's. */\n${components}\n`,
 );
 await rm(join(dist, 'index.css'));
+
+// KaTeX's stylesheet and fonts, for the pages with maths, in assets/katex. Its WOFF2 fonts alone, which every browser
+// the documentation is read in takes: the stylesheet's older formats are left out of it too.
+const katex = dirname(createRequire(import.meta.url).resolve('katex/package.json'));
+const katexAssets = join(assets, 'katex');
+await mkdir(join(katexAssets, 'fonts'), { recursive: true });
+const katexCss = (await readFile(join(katex, 'dist', 'katex.min.css'), 'utf8')).replace(
+  /,url\(fonts\/[\w-]+\.(?:woff|ttf)\) format\("(?:woff|truetype)"\)/g,
+  '',
+);
+if (/\.(?:woff|ttf)\)/.test(katexCss)) throw new Error("KaTeX's stylesheet names fonts other than WOFF2");
+await writeFile(join(katexAssets, 'katex.css'), katexCss);
+for (const font of await readdir(join(katex, 'dist', 'fonts'))) {
+  if (font.endsWith('.woff2')) await copyFile(join(katex, 'dist', 'fonts', font), join(katexAssets, 'fonts', font));
+}
 process.stdout.write('Built the renderer: dist/index.js, and the theme in dist/assets.\n');

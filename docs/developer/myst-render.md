@@ -24,6 +24,14 @@ a dark one, which the stylesheet chooses between. The theme's script (`assets/mo
 contents' toggle on a narrow screen, the search page's results, and the diagrams, drawn by mermaid, which a page with
 none never fetches.
 
+Maths is rendered as it is rendered too (KaTeX, `src/math.ts`): HTML, and MathML for screen readers, a numbered
+formula's number at its right. A page with maths links KaTeX's stylesheet and fonts (`assets/katex/`, its WOFF2 fonts
+alone); a page without never fetches them. TeX that KaTeX cannot read is reported, and fails the build.
+
+A video (`{iframe}`) is framed from its host's player alone, YouTube's from youtube-nocookie.com and Vimeo's without
+tracking, at 16:9, loaded as the reader reaches it, sandboxed (`src/embeds.ts`). Any other address is reported, and
+fails the build: a page frames no other site.
+
 Every link is relative, so a rendered set reads the same wherever it is served from. A page is a folder:
 `guide/writing.md` becomes `guide/writing/index.html`, linked as `guide/writing/`. mystmd keeps a set's folders only
 with `site.options.folders: true` in its `myst.yml`; without it, it flattens every page into the root.

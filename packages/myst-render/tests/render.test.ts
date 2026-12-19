@@ -464,3 +464,63 @@ describe('renderSearchPage', () => {
     expect(html).toContain('<meta name="mdr-root" content="../">');
   });
 });
+
+describe('maths', () => {
+  it('is rendered as the page is, as HTML and as MathML, set apart or in its text', async () => {
+    const article = await articleOf([
+      { type: 'math', value: 'E = mc^2' },
+      { type: 'paragraph', children: [text('So '), { type: 'inlineMath', value: 'x^2' }, text('.')] },
+    ]);
+    expect(article).toMatch(
+      /<div class="mdr-docs-math"[^>]*tabindex="0"><div class="mdr-docs-math-formula"><span class="katex-display">/,
+    );
+    expect(article).toContain('<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">');
+    expect(article).toMatch(/<span class="mdr-docs-math-inline"><span class="katex">/);
+    expect(article).not.toContain('<code class="mdr-docs-math">');
+  });
+
+  it("shows a numbered formula's number at its right, as a reference to it names", async () => {
+    const article = await articleOf([{ type: 'math', value: 'x', enumerator: '3', html_id: 'eq' }]);
+    expect(article).toContain('<span class="mdr-docs-math-number">(3)</span>');
+    expect(await articleOf([{ type: 'math', value: 'x' }])).not.toContain('mdr-docs-math-number');
+  });
+
+  it("links KaTeX's stylesheet from a page with maths alone", async () => {
+    const withMaths = await renderPage(SITE, pageOf([{ type: 'inlineMath', value: 'x' }]), SHELL);
+    expect(withMaths.html).toContain('<link rel="stylesheet" href="../../assets/katex/katex.css">');
+    const without = await renderPage(SITE, pageOf([text('Hi')]), SHELL);
+    expect(without.html).not.toContain('katex.css');
+  });
+
+  it('reports TeX it cannot read, for the build to fail on', async () => {
+    const { unrendered } = await renderPage(SITE, pageOf([{ type: 'math', value: '\\frac{' }]), SHELL);
+    expect(unrendered).toHaveLength(1);
+    expect(unrendered[0]).toMatch(/^math: KaTeX parse error/);
+    expect(unrenderedIn({ type: 'root', children: [{ type: 'math', value: 'x^2' }] })).toEqual([]);
+  });
+});
+
+describe('a video', () => {
+  it("is framed from its host's player, titled, at 16:9, loaded as the reader reaches it", async () => {
+    const article = await articleOf([
+      { type: 'iframe', src: 'https://www.youtube.com/watch?v=HwfXqIcS4vY', title: 'A quick introduction' },
+    ]);
+    expect(article).toContain('<div class="mdr-docs-embed"');
+    expect(article).toContain('src="https://www.youtube-nocookie.com/embed/HwfXqIcS4vY"');
+    expect(article).toContain('title="A quick introduction"');
+    expect(article).toContain('loading="lazy"');
+    expect(article).toContain('sandbox="allow-scripts allow-same-origin allow-popups"');
+  });
+
+  it("is called the page's word for a video, where it has no title", async () => {
+    const article = await articleOf([{ type: 'iframe', src: 'https://vimeo.com/76979871' }]);
+    expect(article).toContain('title="Video"');
+  });
+
+  it('frames no other site: nothing shown, and reported, for the build to fail on', async () => {
+    const page = pageOf([{ type: 'iframe', src: 'https://example.com/widget' }]);
+    const { html, unrendered } = await renderPage(SITE, page, SHELL);
+    expect(html).not.toContain('<iframe');
+    expect(unrendered).toEqual(['iframe https://example.com/widget: no video of YouTube or Vimeo']);
+  });
+});
