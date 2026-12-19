@@ -1,3 +1,10 @@
+## [@mondarth/create-docs-v1.0.1](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v1.0.0...@mondarth/create-docs-v1.0.1) (2026-12-19)
+
+### Bug Fixes
+
+* **create-docs:** migrate an orphan as a hidden page of the contents ([7bede2e](https://github.com/Mondarth/docs/commit/7bede2e681ca65f1f0185860d391424fb696229f))
+* **create-docs:** read past conf.py's docstring in migrate ([10e1c01](https://github.com/Mondarth/docs/commit/10e1c01fed8e3238dde642b75d0de63c24a9ad0e))
+
 ## [@mondarth/create-docs-v1.0.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.4.0...@mondarth/create-docs-v1.0.0) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
