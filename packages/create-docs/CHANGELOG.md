@@ -1,3 +1,30 @@
+## [@mondarth/create-docs-v1.0.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.4.0...@mondarth/create-docs-v1.0.0) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+* **create-docs:** create-docs writes and brings up to date mystmd sets,
+built with ghcr.io/mondarth/myst; it refuses to bring a Sphinx set up
+to date until `create-docs migrate` has moved it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UA1qqNRDRFhNJN4hrKAt9A
+
+### Features
+
+* **create-docs:** publish a public set's site output, for rendering ([fa90f60](https://github.com/Mondarth/docs/commit/fa90f60004c01119007dbd98ae2a8d90cc5c9a68))
+* **create-docs:** take a set's substitutions in its manifest ([d82fa3e](https://github.com/Mondarth/docs/commit/d82fa3e3caab1aaa2dc57cc98e89c4374b32b847))
+* **create-docs:** write mystmd sets, and migrate Sphinx ones ([8b8dd87](https://github.com/Mondarth/docs/commit/8b8dd8792d43c94f20c09401f311edc4a22f3fa9))
+
+### Bug Fixes
+
+* **create-docs:** say the release workflow calls the set's workflow ([485eb39](https://github.com/Mondarth/docs/commit/485eb397b7b04f86e69a9a8418992ad5a88227a9))
+
+### Performance Improvements
+
+* **create-docs:** migrate a set a page at a time, not all at once ([de29c76](https://github.com/Mondarth/docs/commit/de29c760fa962df078d7134e725ce71b3656cc09))
+* **create-docs:** migrate with string methods, its I/O overlapped ([9259ec0](https://github.com/Mondarth/docs/commit/9259ec00eee7d9c5ea44a71efb0311278e555598))
+* **create-docs:** rewrite each page as migrate reads it ([5e1f54b](https://github.com/Mondarth/docs/commit/5e1f54b9c2cd58a95bdc196c83a23ccec3f81f44))
+
 ## [@mondarth/create-docs-v0.4.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v0.3.0...@mondarth/create-docs-v0.4.0) (2026-12-02)
 
 ### Features
