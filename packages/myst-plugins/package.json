@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/myst-plugins",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Mondarth's mystmd plugins: the roles and directives Mondarth's documentation sets use that mystmd has not ({program}, {command}, {rubric}, {todo}, {todolist}, {redirect}), built as one plugin file a set's myst.yml names.",
   "license": "MIT",
