@@ -18,6 +18,8 @@ export {
 } from './render.ts';
 export { addressOf, relative, siteOf } from './site.ts';
 export { REGIONS } from './regions.ts';
+export { LEGAL_LINKS, SIGN_IN, mondarthShell } from './shell.ts';
+export type { ShellManifest } from './shell.ts';
 export { CONTENT_FILES } from './context.ts';
 export { unrenderedIn } from './nodes.ts';
 

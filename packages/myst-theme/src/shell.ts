@@ -1,34 +1,21 @@
 /**
  * What frames a set's every page, from its manifest (`mondarth-docs.json`) and the version being built
- * (`DOCS_VERSION`), as the Sphinx theme's `configure()` set it: the set's title, its version (`dev` but in a release
- * build), its footer linking its source, where it names one, and Mondarth's terms and privacy notice, and, for a public
- * set, the way to sign in.
+ * (`DOCS_VERSION`): the renderer's Mondarth shell, which docs.mondarth.com frames uploaded sets with too.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { ENGLISH } from '@mondarth/myst-render';
+import { LEGAL_LINKS, SIGN_IN, mondarthShell } from '@mondarth/myst-render';
 
-import type { FooterLink, ShellOptions } from '@mondarth/myst-render';
+import type { ShellManifest, ShellOptions } from '@mondarth/myst-render';
+
+export { LEGAL_LINKS, SIGN_IN };
 
 /** The manifest's name, in the set's folder. */
 export const MANIFEST = 'mondarth-docs.json';
 
-/** Where a public set's reader signs in: Mondarth's accounts, which every Mondarth site shares. */
-export const SIGN_IN = 'https://accounts.mondarth.com/';
-
-/** The links every set's footer ends with. */
-export const LEGAL_LINKS: readonly FooterLink[] = [
-  { label: 'Terms', href: 'https://accounts.mondarth.com/terms' },
-  { label: 'Privacy', href: 'https://accounts.mondarth.com/privacy' },
-];
-
 /** What the shell reads of a set's manifest. */
-export interface Manifest {
-  readonly title?: string;
-  readonly audience?: 'public' | 'internal';
-  readonly source?: string;
-}
+export type Manifest = ShellManifest;
 
 /**
  * The set's folder: where mystmd was run, which a template's commands are not run in (mystmd runs them in the
@@ -62,23 +49,11 @@ export function readManifest(folder: string): Manifest | undefined {
 }
 
 /**
- * What frames the set's every page.
+ * What frames the set's every page: the renderer's Mondarth shell (mondarthShell), for the version being built.
  * @param manifest - The set's manifest, if it has one
  * @param env - The environment: `DOCS_VERSION`, the version being built
  * @returns The shell's options
  */
 export function shellOf(manifest: Manifest | undefined, env: NodeJS.ProcessEnv = process.env): ShellOptions {
-  const version = env.DOCS_VERSION !== undefined && env.DOCS_VERSION !== '' ? env.DOCS_VERSION : 'dev';
-  const source: FooterLink[] = manifest?.source === undefined ? [] : [{ label: 'Source', href: manifest.source }];
-  return {
-    siteName: 'Docs',
-    homeUrl: 'https://docs.mondarth.com/',
-    homeLabel: 'Mondarth Docs: home',
-    footerLinks: [...source, ...LEGAL_LINKS],
-    version,
-    // A public set's pages offer the way to sign in, as stored; an internal set's, published elsewhere, none.
-    ...(manifest?.audience === 'public' && { signInUrl: SIGN_IN }),
-    lang: 'en',
-    messages: ENGLISH,
-  };
+  return mondarthShell(manifest, env.DOCS_VERSION);
 }
