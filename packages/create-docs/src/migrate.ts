@@ -22,6 +22,9 @@ import { type TocEntry, mystYml } from './templates.js';
  *   caption written as a figure around the diagram.
  *
  * A git repository keeps what was there: `git diff` shows what changed.
+ *
+ * The pages are read one at a time, twice: once for what the migration needs of every page (scan), kept and the page
+ * not; once to rewrite each. What it holds at once is the largest page and that, not the set, however large.
  */
 
 /** What migrating a set came to: what it did, and what is left to look at. */
@@ -77,24 +80,62 @@ function blocksOf(lines: readonly string[], name: string): Block[] {
   return blocks;
 }
 
-/** What a set's pages are, from its folder: every page, by its path from the folder, with its lines. */
-type Pages = Map<string, string[]>;
+/** A set's pages: each one's path, from the set's folder. Their text is read a page at a time, never all at once. */
+type Pages = ReadonlySet<string>;
 
 /**
  * Every page of a set, but what a build or Sphinx's templates hold.
  * @param root - The set's folder
  * @param dir - A folder within it
- * @returns The pages
+ * @returns The pages' paths
  */
-async function pagesOf(root: string, dir = ''): Promise<Pages> {
-  const pages: Pages = new Map();
+async function pagesOf(root: string, dir = ''): Promise<Set<string>> {
+  const pages = new Set<string>();
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     if (LEFT_OUT.has(entry.name) || entry.name.startsWith('.')) continue;
     const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
-    if (entry.isDirectory()) for (const [page, lines] of await pagesOf(root, path)) pages.set(page, lines);
-    else if (entry.name.endsWith('.md')) pages.set(path, (await readFile(join(root, path), 'utf8')).split('\n'));
+    if (entry.isDirectory()) for (const page of await pagesOf(root, path)) pages.add(page);
+    else if (entry.name.endsWith('.md')) pages.add(path);
   }
   return pages;
+}
+
+/** What the migration needs to know of every page before it rewrites any: little, so a large set fits in memory. */
+interface Scan {
+  /** Each page's toctrees, for a page with any. */
+  readonly toctrees: ReadonlyMap<string, Block[]>;
+  /** The pages that say they are orphans. */
+  readonly orphans: ReadonlySet<string>;
+  /** The anchors links name, by the page they are on. */
+  readonly anchored: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+/**
+ * Reads each page in turn for what the migration needs of it, keeping that and not the page.
+ * @param root - The set's folder
+ * @param pages - Its pages
+ * @returns What it needs
+ */
+async function scan(root: string, pages: Pages): Promise<Scan> {
+  const toctrees = new Map<string, Block[]>();
+  const orphans = new Set<string>();
+  const anchored = new Map<string, Set<string>>();
+  for (const page of pages) {
+    const lines = (await readFile(join(root, page), 'utf8')).split('\n');
+    const blocks = blocksOf(lines, 'toctree');
+    if (blocks.length > 0) toctrees.set(page, blocks);
+    if (lines.slice(0, 20).some(line => /^orphan:\s*true\s*$/.test(line))) orphans.add(page);
+    for (const line of lines) {
+      for (const [, target = '', anchor = ''] of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
+        if (/^[a-z]+:/.test(target)) continue;
+        const on = target === '' ? page : pageNamed(page, target, pages, root);
+        if (on === undefined) continue;
+        if (!anchored.has(on)) anchored.set(on, new Set());
+        anchored.get(on)?.add(decodeURIComponent(anchor));
+      }
+    }
+  }
+  return { toctrees, orphans, anchored };
 }
 
 /**
@@ -140,21 +181,29 @@ function globbed(from: string, pattern: string, pages: Pages): string[] {
       .map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
       .join('[^/]*')}(\\.md)?$`,
   );
-  return [...pages.keys()].filter(page => page !== from && regex.test(page)).sort();
+  return [...pages].filter(page => page !== from && regex.test(page)).sort();
 }
 
 /**
  * The contents under a page: its toctrees' entries, each with what is under it, a caption a heading over its own.
  * @param page - The page
+ * @param toctrees - Each page's toctrees
  * @param pages - The set's pages
  * @param root - The set's folder
  * @param seen - The pages already in the contents, which are not listed again
  * @param notes - Where to say what could not be read
  * @returns The contents
  */
-function contentsUnder(page: string, pages: Pages, root: string, seen: Set<string>, notes: string[]): TocEntry[] {
+function contentsUnder(
+  page: string,
+  toctrees: ReadonlyMap<string, Block[]>,
+  pages: Pages,
+  root: string,
+  seen: Set<string>,
+  notes: string[],
+): TocEntry[] {
   const contents: TocEntry[] = [];
-  for (const block of blocksOf(pages.get(page) ?? [], 'toctree')) {
+  for (const block of toctrees.get(page) ?? []) {
     const entries: TocEntry[] = [];
     for (const raw of block.body) {
       const line = raw.trim();
@@ -177,7 +226,7 @@ function contentsUnder(page: string, pages: Pages, root: string, seen: Set<strin
         }
         if (seen.has(found)) continue;
         seen.add(found);
-        const children = contentsUnder(found, pages, root, seen, notes);
+        const children = contentsUnder(found, toctrees, pages, root, seen, notes);
         entries.push({
           file: found,
           ...(title === undefined ? {} : { title }),
@@ -298,14 +347,14 @@ export async function migrate(root: string): Promise<Migration> {
   const manifest = parseManifest(await readFile(manifestPath, 'utf8'), manifestPath);
   const pages = await pagesOf(root);
   if (!pages.has('index.md')) throw new CreateDocsError(`${root} has no index.md, its first page`);
+  const { toctrees, orphans, anchored } = await scan(root, pages);
 
   // The contents, from the toctrees.
   const seen = new Set(['index.md']);
-  const toc: TocEntry[] = [{ file: 'index.md' }, ...contentsUnder('index.md', pages, root, seen, notes)];
-  const outside = [...pages.keys()].filter(page => !seen.has(page));
+  const toc: TocEntry[] = [{ file: 'index.md' }, ...contentsUnder('index.md', toctrees, pages, root, seen, notes)];
+  const outside = [...pages].filter(page => !seen.has(page));
   for (const page of outside) {
-    const lines = pages.get(page) ?? [];
-    const orphan = lines.slice(0, 20).some(line => /^orphan:\s*true\s*$/.test(line));
+    const orphan = orphans.has(page);
     notes.push(
       `${page} is in no toctree${orphan ? ' (an orphan)' : ''}: add it to myst.yml's contents, or leave it out`,
     );
@@ -338,24 +387,10 @@ export async function migrate(root: string): Promise<Migration> {
     }
   }
 
-  // The anchors links name, by the page they are on: each to label on its heading.
-  const anchored = new Map<string, Set<string>>();
-  for (const [page, lines] of pages) {
-    for (const line of lines) {
-      for (const [, target = '', anchor = ''] of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
-        if (/^[a-z]+:/.test(target)) continue;
-        const on = target === '' ? page : pageNamed(page, target, pages, root);
-        if (on === undefined) continue;
-        if (!anchored.has(on)) anchored.set(on, new Set());
-        anchored.get(on)?.add(decodeURIComponent(anchor));
-      }
-    }
-  }
-
-  // Each page, rewritten.
-  for (const [page, original] of pages) {
+  // Each page, rewritten, one at a time.
+  for (const page of pages) {
     const changes: string[] = [];
-    let lines = [...original];
+    let lines = (await readFile(join(root, page), 'utf8')).split('\n');
 
     const toctrees = blocksOf(lines, 'toctree');
     for (const block of [...toctrees].reverse()) {
