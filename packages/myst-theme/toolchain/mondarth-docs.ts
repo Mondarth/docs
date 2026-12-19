@@ -5,7 +5,7 @@
  *   mondarth-docs html       build the pages into _build/html; anything mystmd warns of fails it, each reported first
  *   mondarth-docs site       build mystmd's site output, for docs.mondarth.com, into _build/site; the same
  *   mondarth-docs livehtml   preview the set on port 8000, reloading as it changes (mystmd's content server, which
- *                            the pages reload from, on 8001); warnings do not stop it
+ *                            the pages reload from, on DOCS_RELOAD_PORT, 8001); warnings do not stop it
  *
  * mystmd is Mondarth's fork's (Mondarth/mystmd), for preprocessors; the set's myst.yml names the image's site template
  * and Mondarth's plugins (TEMPLATE and PLUGINS).
@@ -127,7 +127,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     case 'livehtml': {
-      const { code } = await myst(['start', '--keep-host', '--port', '8000', '--server-port', '8001'], {
+      // The content server's port is in each page, for its reload: the same inside the container and out.
+      const reload = process.env.DOCS_RELOAD_PORT ?? '8001';
+      const { code } = await myst(['start', '--keep-host', '--port', '8000', '--server-port', reload], {
         HOST: '0.0.0.0',
       });
       return code;

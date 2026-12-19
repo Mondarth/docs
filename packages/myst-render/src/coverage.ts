@@ -120,7 +120,7 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   admonition: {
     status: 'handled',
     from: '`{note}`, `{tip}`, `{important}`, `{warning}`, `{caution}`, `{attention}`, `{danger}`, `{error}`, `{hint}`, `{seealso}`, `{admonition}`',
-    as: "@mondarth/ui's `Notice`, with its icon",
+    as: "`@mondarth/ui`'s `Notice`, with its icon",
     limits:
       "Notice's five purposes stand for MyST's ten kinds: `hint` is a tip, `attention` important, `danger` and `error` a caution, `seealso` a note. An admonition with the `dropdown` class does not collapse.",
   },

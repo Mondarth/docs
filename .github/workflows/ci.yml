@@ -88,31 +88,6 @@ jobs:
         run: >-
           docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
           python -m unittest -v
-      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
-      # read them, and the set built with the toolchain image just built.
-      - uses: ./.github/actions/setup
-      - name: A set create-docs writes builds
-        run: |
-          pnpm --filter @mondarth/create-docs build
-          sample="${RUNNER_TEMP}/sample"
-          mkdir -p "${sample}" && cd "${sample}"
-          # A repository, as actionlint finds workflows only in one.
-          git init -q
-          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --dir developer --product sample --set developer --audience internal --yes --no-check
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --dir handbook --product sample --set handbook --audience internal --publish self --yes --no-check
-          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
-          # The extensions a set may switch on, switched on and used, as a set would.
-          printf '\nextensions += ["sphinx_design", "sphinxcontrib.youtube"]\n' >> docs/conf.py
-          printf '\n::::{grid} 2\n:::{grid-item-card} One\nA card.\n:::\n::::\n\n```{youtube} dQw4w9WgXcQ\n```\n' >> docs/index.md
-          DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
-          grep -q 'v1.2.3' docs/_build/html/index.html
-          # A public set's page offers the way to sign in, in the region docs.mondarth.com fills in.
-          grep -q '<!--mdr:account--><a [^>]*href="https://accounts.mondarth.com/"' docs/_build/html/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
@@ -240,6 +215,31 @@ jobs:
           cache-to: type=gha,scope=myst-image,mode=max
       - name: Test the image
         run: node packages/myst-theme/scripts/test-image.ts
+      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
+      # read them, and the set built with the toolchain image just built, a substitution with it.
+      - name: A set create-docs writes builds
+        run: |
+          pnpm --filter @mondarth/create-docs build
+          sample="${RUNNER_TEMP}/sample"
+          mkdir -p "${sample}" && cd "${sample}"
+          # A repository, as actionlint finds workflows only in one.
+          git init -q
+          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir developer --product sample --set developer --audience internal --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir handbook --product sample --set handbook --audience internal --publish self --yes --no-check
+          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+          # A substitution, from the manifest, as a set would have one.
+          node -e "const f='docs/mondarth-docs.json', m=require('./'+f); m.substitutions={tool:'{program}\`sample\`'}; require('fs').writeFileSync(f, JSON.stringify(m, null, 2))"
+          printf '\nRun {{tool}}.\n' >> docs/index.md
+          DOCS_IMAGE=mondarth-myst DOCS_VERSION=1.2.3 pnpm run docs:guide:build
+          grep -q 'v1.2.3' docs/_build/html/index.html
+          grep -q '<strong>sample</strong>' docs/_build/html/index.html
+          # A public set's page offers the way to sign in, in the region docs.mondarth.com fills in.
+          grep -q '<!--mdr:account--><a [^>]*href="https://accounts.mondarth.com/"' docs/_build/html/index.html
 
   # The one check a ruleset requires: every job above passed.
   passed:

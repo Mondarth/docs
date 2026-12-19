@@ -1,16 +1,20 @@
 import type { Manifest } from './manifest.js';
 
 /**
- * What create-docs writes. A set owns its manifest, conf.py and pages, written once; the rest is generated, and
+ * What create-docs writes. A set owns its manifest, myst.yml and pages, written once; the rest is generated, and
  * brought up to date each time create-docs runs (scaffold.ts).
  */
 
 /**
- * The toolchain image: Sphinx, MyST and the Mondarth theme, at the newest release of its major version, so that a
- * set takes the theme's fixes and features without a change of its own. `DOCS_IMAGE` replaces it, as CI does to build
- * a set with the image it has just built.
+ * The toolchain image: mystmd, Mondarth's site template, renderer and plugins, at the newest release of its major
+ * version, so that a set takes their fixes and features without a change of its own. `DOCS_IMAGE` replaces it, as CI
+ * does to build a set with the image it has just built.
  */
-export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/sphinx:0';
+export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/myst:0';
+
+/** Where the toolchain image holds the site template and Mondarth's plugins, as a set's myst.yml names them. */
+export const IMAGE_TEMPLATE = '/opt/mondarth/theme';
+export const IMAGE_PLUGINS = '/opt/mondarth/plugins/mondarth.mjs';
 
 /** The actions the generated workflow uses, pinned as this repository's own workflows pin them (a test holds them so). */
 export const ACTIONS = {
@@ -99,27 +103,70 @@ export function scriptsOf(layout: SetLayout): Record<string, string> {
   };
 }
 
-/** The set's conf.py: the theme's configuration, from the manifest. The set's own, to add to. */
-export function confPy(manifest: Manifest): string {
-  return `"""Sphinx configuration for ${manifest.title}: its manifest, mondarth-docs.json, and the Mondarth theme's settings."""
+/** A contents entry of myst.yml: a page, by its file, with the pages under it. */
+export interface TocEntry {
+  file?: string;
+  title?: string;
+  url?: string;
+  children?: TocEntry[];
+}
 
-from mondarth_sphinx_theme import configure
+/**
+ * Contents entries as myst.yml's `project.toc`, YAML, each line indented for its depth.
+ * @param entries - The entries
+ * @param indent - The indent of the list's items
+ * @returns Its lines
+ */
+export function tocYaml(entries: readonly TocEntry[], indent = '    '): string[] {
+  return entries.flatMap(entry => {
+    const fields = [
+      ...(entry.file === undefined ? [] : [`file: ${yamlString(entry.file)}`]),
+      ...(entry.url === undefined ? [] : [`url: ${yamlString(entry.url)}`]),
+      ...(entry.title === undefined ? [] : [`title: ${yamlString(entry.title)}`]),
+    ];
+    const [first = '', ...rest] = fields;
+    return [
+      `${indent}- ${first}`,
+      ...rest.map(field => `${indent}  ${field}`),
+      ...(entry.children === undefined || entry.children.length === 0
+        ? []
+        : [`${indent}  children:`, ...tocYaml(entry.children, `${indent}    `)]),
+    ];
+  });
+}
 
-configure(globals())
-
-# The set's own settings follow, and override the theme's: an extension, say, \`extensions.append('sphinx.ext.autodoc')\`.
-`;
+/**
+ * The set's myst.yml: its title and contents, and the toolchain image's site template and Mondarth's plugins, which
+ * the image's build needs. The set's own, to add to: its pages, listed in its contents.
+ * @param manifest - The set's manifest
+ * @param toc - Its contents: its first page alone, for a new set
+ * @returns The file
+ */
+export function mystYml(manifest: Manifest, toc: readonly TocEntry[] = [{ file: 'index.md' }]): string {
+  return [
+    `# mystmd's configuration for ${manifest.title}: its contents (project.toc), each page listed, the first its home; and`,
+    "# the toolchain image's site template and Mondarth's plugins, which its build needs. The set's own, to add to.",
+    'version: 1',
+    'project:',
+    `  title: ${yamlString(manifest.title)}`,
+    '  plugins:',
+    `    - ${IMAGE_PLUGINS}`,
+    '  toc:',
+    ...tocYaml(toc),
+    'site:',
+    `  template: ${IMAGE_TEMPLATE}`,
+    '  options:',
+    "    # Each page's address keeps its folders: developer/setup.md is developer/setup/.",
+    '    folders: true',
+    '',
+  ].join('\n');
 }
 
 /** The set's first page. */
 export function indexMd(manifest: Manifest): string {
   return `# ${manifest.title}
 
-Start here. Each page is Markdown (MyST): add one beside this, and list it in the contents below.
-
-\`\`\`{toctree}
-:maxdepth: 2
-\`\`\`
+Start here. Each page is Markdown (MyST): add one beside this, and list it in the contents, in myst.yml (project.toc).
 `;
 }
 
@@ -134,7 +181,8 @@ export function composeYaml(layout: SetLayout): string {
   return `${header(layout)}
 #
 #   pnpm docs:${layout.name}:build   build the HTML into ${layout.dir}/_build/html
-#   pnpm docs:${layout.name}:dev     live preview on http://localhost:8000 (DOCS_PORT)
+#   pnpm docs:${layout.name}:dev     live preview on http://localhost:8000 (DOCS_PORT), reloading through 8001
+#                                    (DOCS_RELOAD_PORT, the same in the container, as each page names it)
 #
 # The toolchain image is the newest of its major version: \`docker compose -f ${layout.dir}/compose.yaml pull\` fetches it.
 name: docs-${product}-${set}
@@ -149,8 +197,10 @@ services:
     environment:
       # The version the documentation describes; a release build sets it.
       DOCS_VERSION: \${DOCS_VERSION:-dev}
+      DOCS_RELOAD_PORT: \${DOCS_RELOAD_PORT:-8001}
     ports:
       - '\${DOCS_PORT:-8000}:8000'
+      - '\${DOCS_RELOAD_PORT:-8001}:\${DOCS_RELOAD_PORT:-8001}'
 `;
 }
 

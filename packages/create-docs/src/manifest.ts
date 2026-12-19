@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { CreateDocsError } from './errors.js';
 
-/** The manifest's name, in the set's folder: the theme reads it too (mondarth_sphinx_theme.configure). */
+/** The manifest's name, in the set's folder: the site template and Mondarth's plugins read it too. */
 export const MANIFEST = 'mondarth-docs.json';
 
 /** Where a set is published: `public` to docs.mondarth.com, `internal` to its repository's GitHub Pages. */
