@@ -94,7 +94,8 @@ site:
 
 `mondarth-docs livehtml`
 : Previews the set on port 8000, reloading as it changes; mystmd's content server, which the pages reload from, is on
-  8001, so a set's compose file publishes both. Warnings do not stop it.
+  `DOCS_RELOAD_PORT` (8001). Each page names that port, so a set's compose file publishes it as the same number
+  outside the container as in, as create-docs writes it. Warnings do not stop it.
 
 The container runs as the calling user, `DOCS_VERSION` the version a release build documents, as the Sphinx image's
 did:
