@@ -267,6 +267,9 @@ importers:
       '@mondarth/design-tokens':
         specifier: ^0.3.0
         version: 0.3.0
+      '@mondarth/myst-render':
+        specifier: workspace:*
+        version: link:../../packages/myst-render
       '@mondarth/ui':
         specifier: ^0.8.0
         version: 0.8.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))

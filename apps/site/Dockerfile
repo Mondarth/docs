@@ -1,5 +1,6 @@
 # docs.mondarth.com's image: the SvelteKit server (`node build/index.js`, the default), the migrations
-# (`node build/migrate.js`) and the keys command (`node build/keys.js`). Built from the repository's root
+# (`node build/migrate.js`), the keys command (`node build/keys.js`), and the re-render job (`node build/rerender.js`),
+# with the renderer they render mystmd's site output with (/app/renderer, RENDERER_DIR). Built from the repository's root
 # (`docker build -f apps/site/Dockerfile .`), so the image and the release come from one commit.
 #
 # Everything the server uses is bundled into build/, so the image holds no node_modules.
@@ -11,8 +12,13 @@ WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/site/package.json apps/site/
-RUN pnpm install --frozen-lockfile --ignore-scripts --filter @mondarth/docs-site...
+COPY packages/myst-render/package.json packages/myst-render/
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @mondarth/docs-site... --filter @mondarth/myst-render...
 COPY tsconfig.base.json ./
+# The renderer, which the site loads from its built files as it runs, rather than bundling it, so that a rendition
+# records exactly the renderer that made it.
+COPY packages/myst-render packages/myst-render
+RUN pnpm --filter @mondarth/myst-render build
 COPY apps/site apps/site
 # SvelteKit validates the environment when it analyses the build as well as when the server starts. These placeholders
 # satisfy the build; the server reads, and validates, the real values when it starts.
@@ -28,12 +34,15 @@ ENV NODE_ENV=production \
     PORT=3000 \
     MIGRATIONS_DIR=/app/drizzle \
     STORAGE_DIR=/srv/docs \
+    RENDERER_DIR=/app/renderer \
     BODY_SIZE_LIMIT=Infinity
 WORKDIR /app
 # The bundles are ES modules.
 COPY --from=build /repo/runtime-package.json ./package.json
 COPY --from=build /repo/apps/site/build ./build
 COPY --from=build /repo/apps/site/drizzle ./drizzle
+COPY --from=build /repo/packages/myst-render/dist/index.js ./renderer/index.js
+COPY --from=build /repo/packages/myst-render/dist/assets ./renderer/assets
 # The image's own unprivileged user, who writes the documentation to its storage, and nothing else.
 USER node
 EXPOSE 3000

@@ -59,6 +59,10 @@ export const revisions = pgTable(
       .references(() => keys.id),
     files: integer().notNull(),
     bytes: bigint({ mode: 'number' }).notNull(),
+    /** What was uploaded: a set's built HTML, served as it is, or mystmd's site output, which the site renders. */
+    format: text().notNull().default('html'),
+    /** For mystmd's site output: the renderer that made the rendition served, which a newer one renders again. */
+    renderer: text(),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   table => [unique().on(table.versionId, table.number)],

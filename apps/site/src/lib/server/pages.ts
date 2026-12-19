@@ -7,6 +7,8 @@ import { extname, join, sep } from 'node:path';
 
 import { SLUG, VERSION } from './versions.js';
 
+import { themeRoot } from './storage.js';
+
 import type { Storage } from './storage.js';
 
 /** What a reader's address leads to. */
@@ -38,6 +40,29 @@ const TYPES: Readonly<Record<string, string>> = {
   '.ttf': 'font/ttf',
   '.pdf': 'application/pdf',
 };
+
+/**
+ * Where a page Sphinx addressed as a file (`guide/setup.html`, `guide/index.html`) now is, a rendition addressing each
+ * page as a folder (`guide/setup/`, `guide/`): a redirect there, if the version has it; else nothing.
+ * @param storage - The storage
+ * @param at - The address
+ * @returns A redirect to the page's folder, or nothing
+ */
+async function movedPage(
+  storage: Storage,
+  at: { product: string; set: string; version: string; path: string; pathname: string },
+): Promise<Located> {
+  if (!at.path.endsWith('.html')) return { kind: 'missing' };
+  const page = at.path.slice(0, -'.html'.length);
+  const folder = page === 'index' || page.endsWith('/index') ? page.slice(0, -'index'.length) : `${page}/`;
+  const index = join(storage.root, at.product, at.set, at.version, 'current', folder, 'index.html');
+  const there = await stat(index).then(
+    found => found.isFile(),
+    () => false,
+  );
+  if (!there) return { kind: 'missing' };
+  return { kind: 'redirect', location: `${at.pathname.slice(0, at.pathname.length - at.path.length)}${folder}` };
+}
 
 /** A file's media type, by its extension. */
 export function typeOf(path: string): string {
@@ -71,8 +96,11 @@ export async function locate(
   let size: number;
   try {
     real = await realpath(wanted);
-    // Nothing outside the set: the links lead within it, and an upload holds none of its own.
-    if (!real.startsWith(`${await realpath(setDir)}${sep}`)) return { kind: 'missing' };
+    // Nothing outside the set, but its renditions' theme: the links lead within it, an upload holds none of its own,
+    // and a rendition's `assets` is the renderer's theme, kept once for all its renditions (rendition.ts).
+    const within = async (dir: string): Promise<boolean> =>
+      real.startsWith(`${await realpath(dir).catch(() => dir)}${sep}`);
+    if (!(await within(setDir)) && !(await within(themeRoot(storage)))) return { kind: 'missing' };
     const found = await stat(real);
     if (found.isDirectory()) {
       return path.endsWith('/') ? { kind: 'missing' } : { kind: 'redirect', location: `${at.pathname}/` };
@@ -80,7 +108,7 @@ export async function locate(
     if (!found.isFile()) return { kind: 'missing' };
     size = found.size;
   } catch {
-    return { kind: 'missing' };
+    return movedPage(storage, at);
   }
   const type = typeOf(real);
   return { kind: 'file', path: real, type, html: type.startsWith('text/html'), size };
