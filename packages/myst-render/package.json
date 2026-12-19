@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/myst-render",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Mondarth's renderer for mystmd's site output: each page's content as HTML in the Mondarth shell, from @mondarth/ui, with no script needed to read it. docs.mondarth.com and the static site template render with it.",
   "license": "MIT",
