@@ -588,3 +588,66 @@ describe('citations', () => {
     expect(plain.html).not.toContain('References');
   });
 });
+
+describe('tabs, cards and grids', () => {
+  const tab = (title: string, words: string, selected = false): MystNode => ({
+    type: 'tabItem',
+    title,
+    ...(selected && { selected: true }),
+    children: [{ type: 'paragraph', children: [text(words)] }],
+  });
+
+  it('render a tab set as tabs, the one marked selected first, every panel shown until the script runs', async () => {
+    const article = await articleOf([
+      { type: 'tabSet', children: [tab('pnpm', 'With pnpm.'), tab('npm', 'With npm.', true)] },
+    ]);
+    expect(article).toMatch(/<button[^>]*role="tab"[^>]*aria-selected="false"[^>]*>pnpm/);
+    expect(article).toMatch(/<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>npm/);
+    expect(article).toContain('data-mdr-tabs');
+    expect(article).not.toMatch(/role="tabpanel"[^>]*hidden/);
+    expect(article).toContain('With pnpm.');
+    expect(article).toContain('With npm.');
+  });
+
+  it('head each panel one under the heading the tab set is under, for a page read without the script', async () => {
+    const article = await articleOf([
+      { type: 'heading', depth: 2, children: [text('Installing')] },
+      { type: 'tabSet', children: [tab('pnpm', 'With pnpm.')] },
+    ]);
+    expect(article).toMatch(/<h3 class="panel-heading[^"]*">pnpm<\/h3>/);
+  });
+
+  it("render a grid with mystmd's columns, and its cards, linked within the set, with a header and a footer", async () => {
+    const article = await articleOf([
+      {
+        type: 'grid',
+        columns: [1, 2, 2, 3],
+        children: [
+          {
+            type: 'card',
+            url: '/reference',
+            children: [
+              { type: 'header', children: [{ type: 'paragraph', children: [text('Guide')] }] },
+              { type: 'cardTitle', children: [text('The reference')] },
+              { type: 'paragraph', children: [text('Look things up.')] },
+              { type: 'footer', children: [{ type: 'paragraph', children: [text('Updated')] }] },
+            ],
+          },
+          { type: 'grid-item', children: [{ type: 'paragraph', children: [text('A plain piece.')] }] },
+        ],
+      },
+    ]);
+    expect(article).toContain(
+      '--mdr-grid-columns-xs: 1; --mdr-grid-columns-sm: 2; --mdr-grid-columns-md: 2; --mdr-grid-columns-lg: 3;',
+    );
+    expect(article).toMatch(/<a class="link[^"]*" href="\.\.\/\.\.\/reference\/">The reference<\/a>/);
+    expect(article).toMatch(/class="header[^"]*"><p>Guide<\/p>/);
+    expect(article).toMatch(/class="footer[^"]*"><p>Updated<\/p>/);
+    expect(article).toContain('<div class="mdr-docs-grid-item"><p>A plain piece.</p></div>');
+  });
+
+  it('render a card with no link, title or header as what it holds', async () => {
+    const article = await articleOf([{ type: 'card', children: [{ type: 'paragraph', children: [text('Alone.')] }] }]);
+    expect(article).toMatch(/<div class="card[^"]*">\s*<div class="body[^"]*"><p>Alone.<\/p><\/div>\s*<\/div>/);
+  });
+});

@@ -3,12 +3,13 @@
   beside them (coverage.ts). A node with no rendering here shows what it holds.
 -->
 <script lang="ts">
-  import { Notice } from '@mondarth/ui';
+  import { Card, Grid, Notice, Tabs } from '@mondarth/ui';
 
   import Node from './Node.svelte';
   import References from './References.svelte';
   import { citeAnchor } from '../citations.ts';
   import { embedOf } from '../embeds.ts';
+  import { textOf } from '../layout.ts';
   import { renderMath } from '../math.ts';
   import { isRedirectTarget } from '../redirect.ts';
 
@@ -66,11 +67,22 @@
   );
   const body = $derived(node.type === 'table' ? kids.filter(row => !head.includes(row)) : []);
 
+  /** A card's parts: its header, title and footer, apart from what it holds. */
+  const cardHeader = $derived(node.type === 'card' ? kids.find(child => child.type === 'header') : undefined);
+  const cardTitle = $derived(node.type === 'card' ? kids.find(child => child.type === 'cardTitle') : undefined);
+  const cardFooter = $derived(node.type === 'card' ? kids.find(child => child.type === 'footer') : undefined);
+  const cardBody = $derived(
+    node.type === 'card' ? kids.filter(child => !['header', 'cardTitle', 'footer'].includes(child.type)) : [],
+  );
+
 </script>
 
 {#snippet children()}{#each kids as child, i (i)}<Node node={child} {context} />{/each}{/snippet}
+{#snippet nodes(list: readonly MystNode[])}{#each list as child, i (i)}<Node node={child} {context} />{/each}{/snippet}
+{#snippet headerOfCard()}{#if cardHeader !== undefined}{@render nodes(cardHeader.children ?? [])}{/if}{/snippet}
+{#snippet footerOfCard()}{#if cardFooter !== undefined}{@render nodes(cardFooter.children ?? [])}{/if}{/snippet}
 
-{#if ['root', 'block', 'glossary', 'include', 'toc', 'genindex'].includes(node.type)}{@render children()}
+{#if ['root', 'block', 'glossary', 'include', 'toc', 'genindex', 'tabItem', 'cardTitle', 'header', 'footer'].includes(node.type)}{@render children()}
 {:else if node.type === 'text'}{node.value}
 {:else if node.type === 'paragraph'}<p id={node.html_id}>{@render children()}</p>
 {:else if node.type === 'heading'}<svelte:element this={`h${Math.min(Math.max(node.depth ?? 2, 1), 6)}`} id={node.html_id}
@@ -170,6 +182,24 @@
     {#if node.enumerator !== undefined}<span class="mdr-docs-math-number">({node.enumerator})</span>{/if}
   </div>
 {:else if node.type === 'inlineMath'}<span class="mdr-docs-math-inline">{@html renderMath(node.value ?? '', false)}</span>
+{:else if node.type === 'tabSet'}
+  <div class="mdr-docs-tabs" id={node.html_id}>
+    <Tabs
+      tabs={kids}
+      key={(tab: MystNode) => String(kids.indexOf(tab))}
+      label={(tab: MystNode) => tab.title ?? ''}
+      selected={String(Math.max(0, kids.findIndex(tab => tab.selected === true)))}
+      level={context.tabLevels.get(node) ?? 3}>
+      {#snippet panel(tab: MystNode)}{@render nodes(tab.children ?? [])}{/snippet}
+    </Tabs>
+  </div>
+{:else if node.type === 'grid'}<div class="mdr-docs-grid" id={node.html_id}><Grid columns={node.columns ?? [1, 2, 3]}>{@render children()}</Grid></div>
+{:else if node.type === 'grid-item'}<div class="mdr-docs-grid-item">{@render children()}</div>
+{:else if node.type === 'card'}<Card
+    title={cardTitle === undefined ? undefined : textOf(cardTitle)}
+    href={node.url === undefined ? undefined : hrefOf(node.url)}
+    header={cardHeader === undefined ? undefined : headerOfCard}
+    footer={cardFooter === undefined ? undefined : footerOfCard}>{@render nodes(cardBody)}</Card>
 {:else if node.type === 'cite'}<a class="mdr-docs-cite" href={`#${citeAnchor(node.identifier ?? node.label ?? '')}`}
     >{#if kids.length > 0}{@render children()}{:else}{node.label ?? node.identifier}{/if}</a>
 {:else if node.type === 'citeGroup'}<span class="mdr-docs-cite-group"

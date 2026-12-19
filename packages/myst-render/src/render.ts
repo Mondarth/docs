@@ -15,6 +15,7 @@ import { highlightAll } from './highlight.ts';
 import { unrenderedIn } from './nodes.ts';
 import { REDIRECT, isRedirectTarget } from './redirect.ts';
 import { referencesOf } from './citations.ts';
+import { tabLevelsOf } from './layout.ts';
 import { allPagesOf, relative, siteOf } from './site.ts';
 import { sectionsOf } from './toc.ts';
 
@@ -131,7 +132,14 @@ export async function renderPage(site: Site, page: MystPage, shell: ShellOptions
   const entry = allPagesOf(site).find(({ slug }) => slug === page.slug);
   if (entry === undefined) throw new Error(`The set's contents have no page ${page.slug}`);
   const titles = new Map(allPagesOf(site).map(({ address, title }) => [address, title]));
-  const context = contextOf(entry.address, await highlightAll(page.mdast), shell.messages, titles, referencesOf(page));
+  const context = contextOf(
+    entry.address,
+    await highlightAll(page.mdast),
+    shell.messages,
+    titles,
+    referencesOf(page),
+    tabLevelsOf(page.mdast),
+  );
   const moved = redirectOf(page.mdast);
   const title = page.frontmatter.title ?? entry.title;
   const { head, body } = render(PageContent, {

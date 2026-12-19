@@ -38,6 +38,12 @@ at its end under References, as mystmd formats them from the set's bibliography 
 superscripts, and links to https addresses. A `{toc}` and a `{genindex}` are written by mystmd in their place, as
 lists of links, which render as any list does.
 
+Tab sets, cards and grids are `@mondarth/ui`'s Tabs, Card and Grid. A tab set shows one panel at a time once the theme's
+script has run (`enhanceTabs`, from `@mondarth/ui/tabs`); without it, every panel shows, each under its tab's label as
+a heading one under the heading the tab set is under (`src/layout.ts`), so that the page reads in full and its headings
+keep their order. A grid's columns are mystmd's, chosen by the room the grid has, not the window's (the design tokens'
+breakpoints); a card with a `:link:` leads there, through its title.
+
 Every link is relative, so a rendered set reads the same wherever it is served from. A page is a folder:
 `guide/writing.md` becomes `guide/writing/index.html`, linked as `guide/writing/`. mystmd keeps a set's folders only
 with `site.options.folders: true` in its `myst.yml`; without it, it flattens every page into the root.

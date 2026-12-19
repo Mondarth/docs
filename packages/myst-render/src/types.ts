@@ -11,6 +11,10 @@ export interface MystNode {
   readonly url?: string;
   /** An iframe's address. */
   readonly src?: string;
+  /** Whether a tab is the one a tab set shows first. */
+  readonly selected?: boolean;
+  /** A grid's columns at each width, narrowest first. */
+  readonly columns?: readonly number[];
   readonly depth?: number;
   readonly identifier?: string;
   readonly label?: string;
