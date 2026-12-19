@@ -504,13 +504,30 @@ export function substitutionsOfConf(conf: string): { values: Record<string, stri
 const CONF_UNDERSTOOD = [
   /^\s*$/,
   /^\s*#/,
-  /^\s*"""/,
   /^\s*from mondarth_sphinx_theme import configure/,
   /^\s*configure\(globals\(\)\)/,
   /^\s*myst_substitutions\s*=/,
   /^\s*['"][\w-]+['"]\s*:/,
   /^\s*\}/,
 ];
+
+/**
+ * Python's source without its triple-quoted strings (a module's docstring, over lines or not), which set nothing.
+ * @param source - The source
+ * @returns It, each such string removed
+ */
+function withoutDocstrings(source: string): string {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const start = source.indexOf('"""', at);
+    if (start < 0) return out + source.slice(at);
+    const end = source.indexOf('"""', start + 3);
+    out += source.slice(at, start);
+    if (end < 0) return out;
+    at = end + 3;
+  }
+}
 
 /**
  * Moves the Sphinx set in a folder to mystmd, in place.
@@ -680,7 +697,9 @@ export async function migrate(root: string): Promise<Migration> {
       done.push(`${MANIFEST}: substitutions ${Object.keys(substitutions.values).join(', ')}, from conf.py`);
     }
   }
-  const unread = conf.split('\n').filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
+  const unread = withoutDocstrings(conf)
+    .split('\n')
+    .filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
   if (unread.length > 0) {
     notes.push(`conf.py set what mystmd does not take, and is gone: ${unread.map(line => line.trim()).join(' | ')}`);
   }

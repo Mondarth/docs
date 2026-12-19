@@ -231,6 +231,15 @@ describe('migrate', () => {
     expect(notes).toContain("stray.md is in no toctree: add it to myst.yml's contents, or leave it out");
   });
 
+  it('notes what conf.py set that mystmd does not take, but not its docstring, over lines or not', async () => {
+    const docstring = '"""Sphinx configuration: its manifest, and the\ntheme\'s settings, beside the Storybooks."""\n';
+    const root = await repository({ ...SPHINX, 'docs/conf.py': `${docstring}${CONF}html_logo = "logo.png"\n` });
+    const { notes } = await migrate(join(root, 'docs'));
+    expect(notes.filter(note => note.startsWith('conf.py set'))).toEqual([
+      'conf.py set what mystmd does not take, and is gone: html_theme = \'furo\' | html_logo = "logo.png"',
+    ]);
+  });
+
   it('lists an orphan no toctree lists as hidden, as mystmd builds only the pages its contents list', async () => {
     const old =
       '---\norphan: true\n---\n\n# Moved\n\n```{raw} html\n<meta http-equiv="refresh" content="0; url=glossary.html">\n```\n';
