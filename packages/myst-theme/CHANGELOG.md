@@ -1,3 +1,13 @@
+## [@mondarth/myst-theme-v0.2.0](https://github.com/Mondarth/docs/compare/@mondarth/myst-theme-v0.1.0...@mondarth/myst-theme-v0.2.0) (2026-12-19)
+
+### Features
+
+* **myst-render:** render the pages a set's contents hide ([5624aed](https://github.com/Mondarth/docs/commit/5624aed61064a8d806370a82922e5472ac33ec04))
+
+### Build System
+
+* **deps-dev:** Bump vite ([df9bf8e](https://github.com/Mondarth/docs/commit/df9bf8e962f6ab84dfb097f7eea0b876ba2dfeed))
+
 ## [@mondarth/myst-theme-v0.1.0](https://github.com/Mondarth/docs/compare/@mondarth/myst-theme-v0.0.0...@mondarth/myst-theme-v0.1.0) (2026-12-19)
 
 ### Features
