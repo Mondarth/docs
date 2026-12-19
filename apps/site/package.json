@@ -35,7 +35,7 @@
     "@mondarth/design-tokens": "^0.3.0",
     "@mondarth/myst-render": "workspace:*",
     "@mondarth/ui": "^0.9.0",
-    "@sveltejs/adapter-node": "^6.0.6",
+    "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^24.19.5",
