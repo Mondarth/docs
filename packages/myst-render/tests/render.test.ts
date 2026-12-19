@@ -319,7 +319,7 @@ describe('the content', () => {
     expect(article).toMatch(
       /<div class="mdr-docs-footnote" id="fn-a"><span class="mdr-docs-footnote-label">1<\/span>\s*Note<\/div>/,
     );
-    expect(article).toContain('<details><summary>More</summary>Hidden</details>');
+    expect(article).toContain('<details class="mdr-docs-details"><summary>More</summary>Hidden</details>');
     expect(article).toContain('<blockquote>Quote</blockquote>');
     expect(article).toContain('<hr/>');
   });

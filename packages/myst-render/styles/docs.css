@@ -411,14 +411,16 @@ kbd {
   font-variant: small-caps;
 }
 
-details {
+/* mystmd's dropdowns (`{dropdown}`, `<details>`), by their class alone: a <details> docs.mondarth.com puts in the page,
+   as the versions' picker, is styled by its own component. */
+.mdr-docs-details {
   margin-block: var(--mdr-space-4);
   padding: var(--mdr-space-3) var(--mdr-space-4);
   border: var(--mdr-border-width-thin) solid var(--mdr-color-border);
   border-radius: var(--mdr-radius-small);
 }
 
-summary {
+.mdr-docs-details > summary {
   font-weight: var(--mdr-font-weight-strong);
   cursor: pointer;
 }

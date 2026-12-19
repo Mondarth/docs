@@ -220,6 +220,27 @@ test('a {toc} lists the pages, each linked', async ({ page }) => {
   await expect(page).toHaveURL(/\/html\/reference\/sources\/$/);
 });
 
+test("styles mystmd's dropdowns alone: a <details> the site puts in the page, as the versions' picker, is its own", async ({
+  page,
+}) => {
+  await page.goto(`${AT}/guide/writing/`);
+  const dropdown = page.locator('article details.mdr-docs-details').first();
+  await expect(dropdown).toHaveCSS('border-top-style', 'solid');
+  // As docs.mondarth.com fills the versions' region: its picker is a <details> of its own, in the article.
+  const border = await page.locator('article').evaluate(article => {
+    const picker = document.createElement('details');
+    picker.innerHTML = '<summary>Version 1.0.0</summary>';
+    article.prepend(picker);
+    const style = getComputedStyle(picker);
+    return [
+      style.borderTopStyle,
+      style.paddingTop,
+      getComputedStyle(picker.querySelector('summary') as Element).fontWeight,
+    ];
+  });
+  expect(border).toEqual(['none', '0px', '400']);
+});
+
 test('a tab set shows one panel, the one marked selected first, chosen by click or by the keys', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/reference/layout/`);

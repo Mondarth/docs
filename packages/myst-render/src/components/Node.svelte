@@ -162,7 +162,7 @@
 {:else if node.type === 'legend'}<div class="mdr-docs-legend">{@render children()}</div>
 {:else if node.type === 'blockquote'}<blockquote id={node.html_id}>{@render children()}</blockquote>
 {:else if node.type === 'aside'}<aside class="mdr-docs-aside" id={node.html_id}>{@render children()}</aside>
-{:else if node.type === 'details'}<details id={node.html_id}>{@render children()}</details>
+{:else if node.type === 'details'}<details class="mdr-docs-details" id={node.html_id}>{@render children()}</details>
 {:else if node.type === 'summary'}<summary>{@render children()}</summary>
 {:else if node.type === 'footnoteReference'}<sup class="mdr-docs-footnote-ref"
     ><a id={`fnref-${node.identifier ?? ''}`} href={`#fn-${node.identifier ?? ''}`}
