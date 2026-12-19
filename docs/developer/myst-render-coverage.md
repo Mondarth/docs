@@ -7,7 +7,7 @@ Every node type mystmd writes into a page's content, and what the renderer ([](m
 test builds a page using every directive and role mystmd knows, and fails on a node type not listed here, as after a
 mystmd upgrade. Whatever a page holds that is not handled is reported, for a set's build to fail on.
 
-## Handled (54)
+## Handled (57)
 
 | Node | Written by | Rendered as | Limits |
 | ---- | ---------- | ----------- | ------ |
@@ -65,13 +65,14 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `mystComment` | `%` comments | Nothing |  |
 | `mystTarget` | `(label)=` | Nothing: mystmd has moved the label onto what it labels |  |
 | `target` | `(label)=` | Nothing: mystmd has moved the label onto what it labels |  |
+| `math` | `$$`, `{math}` | A formula set apart, rendered as the page is (KaTeX): HTML in its stylesheet and fonts, and MathML for screen readers, its number at its right | TeX KaTeX cannot read fails the build. |
+| `inlineMath` | `$x$`, `{math}` | A formula in its text, rendered as a set-apart one is |  |
+| `iframe` | `{iframe}` | A video of YouTube (from youtube-nocookie.com) or Vimeo (without tracking), framed at 16:9, loaded only as the reader reaches it, its caption the figure's | Any other address fails the build: a page frames no other site. Its height, alignment and placeholder image are ignored. |
 
-## Not handled yet (28)
+## Not handled yet (25)
 
 | Node | Written by | A page shows |
 | ---- | ---------- | ------------ |
-| `math` | `$$`, `{math}` | Its TeX source, as code |
-| `inlineMath` | `$x$`, `{math}` | Its TeX source, as code |
 | `tabSet` | `{tab-set}` | Its tabs, one after another |
 | `tabItem` | `{tab-item}` | Its content, without the tab's title |
 | `card` | `{card}`, `{grid-item-card}` | Its header, title, content and footer, one after another, without a card around them |
@@ -80,7 +81,6 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `footer` | A card's `:footer:` | Its text |
 | `grid` | `{grid}` | Its items, one after another |
 | `grid-item` | `{grid-item}` | Its content |
-| `iframe` | `{iframe}` | Nothing |
 | `cite` | `{cite}`, `@key` | Its text ("A (2020)"), not linked to a bibliography |
 | `citeGroup` | Several citations together | Their text, unlinked |
 | `bibliography` | `{bibliography}` | Nothing |

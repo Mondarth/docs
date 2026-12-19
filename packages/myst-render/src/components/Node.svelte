@@ -6,6 +6,8 @@
   import { Notice } from '@mondarth/ui';
 
   import Node from './Node.svelte';
+  import { embedOf } from '../embeds.ts';
+  import { renderMath } from '../math.ts';
   import { isRedirectTarget } from '../redirect.ts';
 
   import type { RenderContext } from '../context.ts';
@@ -158,7 +160,26 @@
   </div>
 {:else if node.type === 'break'}<br />
 {:else if node.type === 'thematicBreak'}<hr />
-{:else if node.type === 'math' || node.type === 'inlineMath'}<code class="mdr-docs-math">{node.value}</code>
+{:else if node.type === 'math'}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex: a formula wider than the page scrolls in its own box, which takes
+    the focus so that a keyboard can scroll it, as a table's does. -->
+  <div class="mdr-docs-math" id={node.html_id} tabindex="0">
+    <div class="mdr-docs-math-formula">{@html renderMath(node.value ?? '', true)}</div>
+    {#if node.enumerator !== undefined}<span class="mdr-docs-math-number">({node.enumerator})</span>{/if}
+  </div>
+{:else if node.type === 'inlineMath'}<span class="mdr-docs-math-inline">{@html renderMath(node.value ?? '', false)}</span>
+{:else if node.type === 'iframe'}
+  {@const embed = embedOf(node.src)}
+  {#if embed !== undefined}<div class="mdr-docs-embed" id={node.html_id} style:max-width={node.width}>
+      <iframe
+        src={embed.src}
+        title={node.title ?? context.messages.video}
+        loading="lazy"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+    </div>{/if}
 {:else if ['comment', 'mystComment', 'mystTarget', 'target', 'raw', 'html'].includes(node.type)}<!-- nothing to show -->
 {:else}{@render children()}
 {/if}

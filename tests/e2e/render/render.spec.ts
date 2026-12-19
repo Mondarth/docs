@@ -10,6 +10,16 @@ import type { Page } from '@playwright/test';
 const AT = '/html';
 
 /**
+ * Answers the video player's requests with an empty page, so that no test reaches YouTube, nor axe its frame.
+ * @param page - The page
+ */
+async function stubPlayers(page: Page): Promise<void> {
+  await page.route('https://www.youtube-nocookie.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Player</title>' }),
+  );
+}
+
+/**
  * The page fails if the browser reports an error, as a page can look right and still throw.
  * @param page - The page
  * @returns The errors reported
@@ -157,6 +167,31 @@ test('code is highlighted, in colours for the light page and the dark', async ({
   expect(dark).not.toBe(light);
 });
 
+test("maths is rendered in KaTeX's own fonts, set apart with its number, or in its text", async ({ page }) => {
+  const errors = errorsOf(page);
+  await stubPlayers(page);
+  await page.goto(`${AT}/reference/media/`);
+  const formula = page.locator('.mdr-docs-math').first();
+  await expect(formula.locator('.katex-html')).toBeVisible();
+  await expect(formula.locator('.mdr-docs-math-number')).toHaveText('(1)');
+  await expect(page.locator('.mdr-docs-math-inline .katex').first()).toBeVisible();
+  // The fonts, fetched from the theme relative to the page, as the page is served one folder down.
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('16px KaTeX_Main'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a video is framed from its host's player, titled, its caption beneath it", async ({ page }) => {
+  await stubPlayers(page);
+  await page.goto(`${AT}/reference/media/`);
+  const video = page.locator('.mdr-docs-embed iframe');
+  await expect(video).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/HwfXqIcS4vY');
+  await expect(video).toHaveAttribute('title', 'A quick introduction to EMMA');
+  await expect(page.locator('figure figcaption').filter({ hasText: 'EMMA, introduced.' })).toBeVisible();
+  const box = await video.boundingBox();
+  expect(box && Math.round((box.width / box.height) * 9)).toBe(16);
+});
+
 test('a diagram is drawn from its source', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/guide/code/`);
@@ -224,6 +259,7 @@ test('the page is dark where the reader prefers it', async ({ page }) => {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`has no accessibility violations axe can find, ${scheme}`, async ({ page }) => {
+    await stubPlayers(page);
     await page.emulateMedia({ colorScheme: scheme });
     for (const path of [
       '/',
@@ -231,6 +267,7 @@ for (const scheme of ['light', 'dark'] as const) {
       '/guide/code/',
       '/reference/glossary/',
       '/reference/images/',
+      '/reference/media/',
       '/search/?q=figure',
     ]) {
       await page.goto(`${AT}${path}`);

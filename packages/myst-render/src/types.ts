@@ -9,6 +9,8 @@ export interface MystNode {
   readonly value?: string;
   readonly children?: readonly MystNode[];
   readonly url?: string;
+  /** An iframe's address. */
+  readonly src?: string;
   readonly depth?: number;
   readonly identifier?: string;
   readonly label?: string;
@@ -121,6 +123,8 @@ export interface Messages {
   readonly diagram: string;
   /** What a page that has moved says, before the link to where it is now. */
   readonly moved: string;
+  /** What an embedded video is called, where its source gives it no title of its own. */
+  readonly video: string;
 }
 
 /** Something in a page's content the renderer has no rendering for: shown as its text alone, and reported. */

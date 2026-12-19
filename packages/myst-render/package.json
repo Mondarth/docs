@@ -36,6 +36,7 @@
     "@mondarth/design-tokens": "^0.3.1",
     "@mondarth/ui": "^0.8.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "katex": "^0.19.1",
     "mermaid": "13.0.0",
     "mystmd": "1.15.0",
     "shiki": "4.6.1",
