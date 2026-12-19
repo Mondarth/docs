@@ -1,3 +1,21 @@
+## [@mondarth/docs-site-v0.4.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.3.0...@mondarth/docs-site-v0.4.0) (2026-12-19)
+
+### Features
+
+* **myst-render:** link citations to references; count toc and index ([6569ef6](https://github.com/Mondarth/docs/commit/6569ef6807867026f03dd7f321bded3723a2259c))
+* **myst-render:** render maths, and videos from YouTube and Vimeo ([f02012d](https://github.com/Mondarth/docs/commit/f02012d9b5adae27f41b3e5930cfbfde9370fb50))
+* **myst-render:** render tab sets, cards and grids ([510d13d](https://github.com/Mondarth/docs/commit/510d13d38e20f7238df80b271a6c593d5bd93cf1))
+
+### Bug Fixes
+
+* **myst-render:** style mystmd's dropdowns alone, not every details ([17e9813](https://github.com/Mondarth/docs/commit/17e98135cdfb59102ba77124902b430f270a3b0e))
+
+### Build System
+
+* **deps-dev:** Bump @inlang/paraglide-js from 3.2.2 to 3.5.1 ([89b8817](https://github.com/Mondarth/docs/commit/89b881789509e3a02c47da1342e8d688c7a6fdc6))
+* **deps-dev:** Bump @sveltejs/vite-plugin-svelte from 7.3.2 to 7.3.3 ([d1b8d44](https://github.com/Mondarth/docs/commit/d1b8d44665e7d0caaea7f623931f8a436d65635b))
+* **deps-dev:** Bump @types/node from 24.19.4 to 24.19.5 ([7cff1c0](https://github.com/Mondarth/docs/commit/7cff1c02744b5a33314a081fc61ee79a2dfcb60a))
+
 ## [@mondarth/docs-site-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.2.0...@mondarth/docs-site-v0.3.0) (2026-12-19)
 
 ### Features
