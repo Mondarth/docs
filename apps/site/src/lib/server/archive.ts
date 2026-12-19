@@ -1,9 +1,10 @@
 /**
- * An upload's archive, unpacked: a gzipped tar of a set's built HTML, read as it streams, into a folder of its own.
+ * An upload's archive, unpacked: a gzipped tar of a set's built HTML, or of mystmd's site output for the site to render
+ * (`myst build --site`, `_build/site`), read as it streams, into a folder of its own.
  *
  * Only what documentation is made of is taken: files and folders, under the folder. Links, devices and the like, a
  * path that leads out of the folder, a name met twice, more files or bytes than the limits allow, and an archive with
- * no index.html at its root are refused, with what was wrong. The tar formats GNU tar and others write are read: ustar
+ * neither an index.html at its root nor mystmd's config.json and content/ are refused, with what was wrong. The tar formats GNU tar and others write are read: ustar
  * names with their prefix, GNU's long names, and pax's extended headers, whose path is taken and the rest ignored.
  */
 import { createWriteStream } from 'node:fs';
@@ -21,10 +22,14 @@ export interface ArchiveLimits {
   bytes: number;
 }
 
+/** What an archive holds: a set's built HTML, or mystmd's site output, for the site to render. */
+export type Format = 'html' | 'site';
+
 /** What was unpacked. */
 export interface Unpacked {
   files: number;
   bytes: number;
+  format: Format;
 }
 
 /** An archive that cannot be taken: the site answers 422, or 413 when it is too large. */
@@ -149,7 +154,7 @@ export async function unpack(
   const bytes = new Bytes(gunzip as AsyncIterable<Buffer>);
 
   const seen = new Set<string>();
-  const unpacked: Unpacked = { files: 0, bytes: 0 };
+  const unpacked = { files: 0, bytes: 0 };
   let longName: string | undefined;
   try {
     for (;;) {
@@ -215,10 +220,17 @@ export async function unpack(
     gunzip.destroy();
   }
 
-  try {
-    if (!(await stat(join(folder, 'index.html'))).isFile()) throw new Error('not a file');
-  } catch {
-    throw new ArchiveError('The archive has no index.html at its root');
-  }
-  return unpacked;
+  const isFile = (path: string): Promise<boolean> =>
+    stat(join(folder, path)).then(
+      found => found.isFile(),
+      () => false,
+    );
+  const isFolder = (path: string): Promise<boolean> =>
+    stat(join(folder, path)).then(
+      found => found.isDirectory(),
+      () => false,
+    );
+  if (await isFile('index.html')) return { ...unpacked, format: 'html' };
+  if ((await isFile('config.json')) && (await isFolder('content'))) return { ...unpacked, format: 'site' };
+  throw new ArchiveError("The archive has no index.html at its root, nor mystmd's site output (config.json, content/)");
 }

@@ -21,6 +21,25 @@ const NAMES = { database: 'docs-site-nginx-test-db', nginx: 'docs-site-nginx-tes
 const DATABASE_URL = `postgres://postgres:test@127.0.0.1:${PORTS.database}/site`;
 const NGINX = `http://127.0.0.1:${PORTS.nginx}`;
 
+/** mystmd's site output for a set of two pages, which the site renders (rendition.ts). */
+const SITE_OUTPUT: Record<string, string> = {
+  'config.json': JSON.stringify({
+    projects: [{ title: 'Rendered guide', index: 'index', pages: [{ slug: 'setup', title: 'Setup', level: 1 }] }],
+  }),
+  'content/index.json': JSON.stringify({
+    slug: 'index',
+    frontmatter: { title: 'Rendered guide' },
+    mdast: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Rendered words' }] }] },
+  }),
+  'content/setup.json': JSON.stringify({
+    slug: 'setup',
+    frontmatter: { title: 'Setup' },
+    mdast: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', value: 'Set it up' }] }] },
+  }),
+  'myst.search.json': JSON.stringify({ version: '1', records: [] }),
+  'mondarth-docs.json': JSON.stringify({ audience: 'public' }),
+};
+
 const PAGE = `<!doctype html><html><body><header><!--mdr:account--><a href="https://accounts.mondarth.com/">Sign in</a><!--/mdr:account--></header><article><!--mdr:versions--><!--/mdr:versions--><h1>Sample</h1></article></body></html>`;
 
 let storage: string;
@@ -102,6 +121,22 @@ beforeAll(async () => {
   });
   expect(upload.status).toBe(201);
 
+  // A set uploaded as mystmd's site output: rendered by the built app, in its worker thread.
+  const rendered = execFileSync('node', ['build/keys.js', 'create', 'sample/rendered', '--title', 'Rendered guide'], {
+    cwd: SITE,
+    env: environment(),
+    encoding: 'utf8',
+  });
+  const renderedUpload = await fetch(`http://127.0.0.1:${PORTS.app}/api/v1/sets/sample/rendered/versions/2.0.0`, {
+    method: 'PUT',
+    headers: {
+      authorization: `Bearer ${rendered.trim().split('\n').at(-1) ?? ''}`,
+      'content-type': 'application/gzip',
+    },
+    body: new Uint8Array(await systemTarOf(SITE_OUTPUT)),
+  });
+  expect(renderedUpload.status).toBe(201);
+
   const conf = join(storage, '..', `${NAMES.nginx}.conf`);
   await writeFile(
     conf,
@@ -181,6 +216,24 @@ describe('docs.mondarth.com behind nginx', () => {
     expect((await fetch(`${NGINX}/sample/guide/1.0.0/missing.html`)).status).toBe(404);
   });
 
+  it("serves a set uploaded as mystmd's site output, rendered, its notes filled in, its theme nginx's", async () => {
+    const page = await fetch(`${NGINX}/sample/rendered/latest/setup/`);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain('Set it up');
+    expect(notes(html)).toContain('Version 2.0.0');
+    // The theme its pages link to: the renderer's, kept once and linked to, which nginx follows.
+    const theme = await fetch(`${NGINX}/sample/rendered/latest/assets/mondarth.css`);
+    expect(theme.status).toBe(200);
+    expect(await theme.text()).toContain('--mdr-');
+  });
+
+  it('sends an address Sphinx gave a page to its folder, in a rendered set', async () => {
+    const response = await fetch(`${NGINX}/sample/rendered/2.0.0/setup.html`, { redirect: 'manual' });
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe('/sample/rendered/2.0.0/setup/');
+  });
+
   it('serves pages as stored while the app is stopped, and its own again once it is back', async () => {
     app?.kill();
     await until('the app to stop', async () => {
@@ -206,6 +259,11 @@ describe('docs.mondarth.com behind nginx', () => {
       expect(html, path).toContain('Sign in');
     }
     expect((await fetch(`${NGINX}/sample/guide/latest/_static/site.css`)).status).toBe(200);
+    // A rendered set too, as its rendition is stored, its theme with it.
+    const rendered = await fetch(`${NGINX}/sample/rendered/latest/setup/`);
+    expect(rendered.status).toBe(200);
+    expect(await rendered.text()).toContain('Set it up');
+    expect((await fetch(`${NGINX}/sample/rendered/latest/assets/mondarth.css`)).status).toBe(200);
     // The app's own pages have nothing stored to fall back to.
     expect((await fetch(`${NGINX}/healthz`)).status).toBe(502);
 

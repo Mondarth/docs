@@ -1,0 +1,13 @@
+# A set using every plugin, built by mystmd with the built plugin file (tests/plugins.test.ts).
+version: 1
+project:
+  title: Plugins
+  plugins:
+    - ../../dist/mondarth.mjs
+  toc:
+    - file: index.md
+    - file: guide/setup.md
+    - file: guide/moved.md
+site:
+  options:
+    folders: true

@@ -1,0 +1,14 @@
+# A set for the toolchain image's test (scripts/test-image.ts): built with the image's mystmd, site template and
+# Mondarth's plugins, as any set's myst.yml names them.
+version: 1
+project:
+  title: Image test
+  plugins:
+    - /opt/mondarth/plugins/mondarth.mjs
+  toc:
+    - file: index.md
+    - file: guide/setup.md
+site:
+  template: /opt/mondarth/theme
+  options:
+    folders: true

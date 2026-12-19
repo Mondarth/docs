@@ -47,6 +47,8 @@ jobs:
         run: pnpm typecheck:fallback
       - name: svelte-check (the site's components)
         run: pnpm --filter @mondarth/docs-site check
+      - name: svelte-check (the renderer's components)
+        run: pnpm --filter @mondarth/myst-render check
 
   lint:
     name: Lint
@@ -86,31 +88,6 @@ jobs:
         run: >-
           docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
           python -m unittest -v
-      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
-      # read them, and the set built with the toolchain image just built.
-      - uses: ./.github/actions/setup
-      - name: A set create-docs writes builds
-        run: |
-          pnpm --filter @mondarth/create-docs build
-          sample="${RUNNER_TEMP}/sample"
-          mkdir -p "${sample}" && cd "${sample}"
-          # A repository, as actionlint finds workflows only in one.
-          git init -q
-          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --dir developer --product sample --set developer --audience internal --yes --no-check
-          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
-            --dir handbook --product sample --set handbook --audience internal --publish self --yes --no-check
-          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
-          # The extensions a set may switch on, switched on and used, as a set would.
-          printf '\nextensions += ["sphinx_design", "sphinxcontrib.youtube"]\n' >> docs/conf.py
-          printf '\n::::{grid} 2\n:::{grid-item-card} One\nA card.\n:::\n::::\n\n```{youtube} dQw4w9WgXcQ\n```\n' >> docs/index.md
-          DOCS_IMAGE=mondarth-sphinx DOCS_VERSION=1.2.3 pnpm run docs:guide:build
-          grep -q 'v1.2.3' docs/_build/html/index.html
-          # A public set's page offers the way to sign in, in the region docs.mondarth.com fills in.
-          grep -q '<!--mdr:account--><a [^>]*href="https://accounts.mondarth.com/"' docs/_build/html/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
@@ -150,6 +127,37 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
+  # The renderer as a reader meets it: its fixture (packages/myst-render/tests/fixture), built by mystmd with
+  # Mondarth's plugins and rendered with the renderer, both just built, served one folder down, in each browser, side by side, in Playwright's own image as
+  # the theme's are.
+  render-e2e:
+    name: Renderer in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      # Firefox will not run as root.
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the renderer and Mondarth's plugins, and the fixture with them
+        run: >-
+          pnpm --filter @mondarth/myst-render build && pnpm --filter @mondarth/myst-plugins build &&
+          pnpm --filter @mondarth/myst-render fixture
+      - name: Playwright
+        run: pnpm test:e2e:render --project ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: render-report-${{ matrix.browser }}
+          path: tests/e2e/render-report
+          retention-days: 7
+
   # docs.mondarth.com as deployed: its nginx locations, in real nginx, in front of the built site and PostgreSQL, the
   # site answering and stopped (apps/site/tests/nginx).
   site-nginx:
@@ -165,6 +173,9 @@ jobs:
           DATABASE_URL: postgres://build:build@localhost:5432/build
           SITE_URL: https://docs.example.org
           STORAGE_DIR: /srv/docs
+      # The built app loads the renderer from its built files, to render an upload of site output.
+      - name: Build the renderer
+        run: pnpm --filter @mondarth/myst-render build
       - name: Test it behind nginx
         run: pnpm --filter @mondarth/docs-site test:nginx
 
@@ -186,11 +197,58 @@ jobs:
           cache-from: type=gha,scope=site-image
           cache-to: type=gha,scope=site-image,mode=max
 
+  # The mystmd toolchain image as a set's build uses it: built from this repository, mystmd from Mondarth's fork, then
+  # a sample set built, refused when broken, and previewed in it (packages/myst-theme/scripts/test-image.ts).
+  myst-image:
+    name: Toolchain image (mystmd)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: packages/myst-theme/Dockerfile
+          load: true
+          tags: mondarth-myst
+          cache-from: type=gha,scope=myst-image
+          cache-to: type=gha,scope=myst-image,mode=max
+      - name: Test the image
+        run: node packages/myst-theme/scripts/test-image.ts
+      # create-docs as a repository meets it: a set written into a new one, its workflows as actionlint and shellcheck
+      # read them, and the set built with the toolchain image just built, a substitution with it.
+      - name: A set create-docs writes builds
+        run: |
+          pnpm --filter @mondarth/create-docs build
+          sample="${RUNNER_TEMP}/sample"
+          mkdir -p "${sample}" && cd "${sample}"
+          # A repository, as actionlint finds workflows only in one.
+          git init -q
+          echo '{"name":"sample","version":"1.2.3","private":true}' > package.json
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --product sample --set guide --title 'Sample guide' --audience public --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir developer --product sample --set developer --audience internal --yes --no-check
+          node "${GITHUB_WORKSPACE}/packages/create-docs/dist/cli.js" \
+            --dir handbook --product sample --set handbook --audience internal --publish self --yes --no-check
+          docker run --rm -v "${sample}:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+          # A substitution, from the manifest, as a set would have one.
+          node -e "const f='docs/mondarth-docs.json', m=require('./'+f); m.substitutions={tool:'{program}\`sample\`'}; require('fs').writeFileSync(f, JSON.stringify(m, null, 2))"
+          printf '\nRun {{tool}}.\n' >> docs/index.md
+          DOCS_IMAGE=mondarth-myst DOCS_VERSION=1.2.3 pnpm run docs:guide:build
+          grep -q 'v1.2.3' docs/_build/html/index.html
+          grep -q '<strong>sample</strong>' docs/_build/html/index.html
+          # A public set's page offers the way to sign in, in the region docs.mondarth.com fills in.
+          grep -q '<!--mdr:account--><a [^>]*href="https://accounts.mondarth.com/"' docs/_build/html/index.html
+
   # The one check a ruleset requires: every job above passed.
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [commits, typecheck, lint, unit, docs, e2e, site-nginx, site-image]
+    needs: [commits, typecheck, lint, unit, docs, e2e, render-e2e, site-nginx, site-image, myst-image]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, or was skipped

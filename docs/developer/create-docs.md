@@ -17,9 +17,9 @@ nothing, and takes the defaults; `--help` lists the options.
 | File | Whose |
 | --- | --- |
 | `<dir>/mondarth-docs.json`, the set's manifest | the set's: written once |
-| `<dir>/conf.py`: `configure(globals())`, from the theme | the set's: written once |
+| `<dir>/myst.yml`: its title, its contents (`project.toc`), the image's template and Mondarth's plugins | the set's: written once |
 | `<dir>/index.md`, the first page | the set's: written once |
-| `<dir>/compose.yaml`: the toolchain image, `ghcr.io/mondarth/sphinx:0` | generated |
+| `<dir>/compose.yaml`: the toolchain image, `ghcr.io/mondarth/myst:0` | generated |
 | `<dir>/.gitignore`: the build | generated |
 | `.github/workflows/docs-<product>-<set>.yml` | generated |
 | `package.json` scripts: `docs:<name>:dev`, `docs:<name>:build`, `docs:<name>:check` | generated |
@@ -36,32 +36,56 @@ carry. The repository's own script `docs:<name>:prepare`, if it has one, fetches
 preview scripts run it first, and its workflow before every build, with the workflow's `GITHUB_TOKEN` as `GH_TOKEN`, for
 the GitHub CLI. create-docs writes no such script: it is the repository's.
 
-## Extensions
+## Writing a set
 
-The toolchain image has these Sphinx extensions installed. The theme's `configure(globals())` switches on the first
-three in every set; the others are there for a set to switch on, in its `conf.py`, after the call:
+A set is mystmd's: Markdown pages (MyST), each listed in its `myst.yml`'s contents, `project.toc`, the first its home:
 
-| Extension | Switched on | What it gives |
-| --- | --- | --- |
-| `myst_parser` | always | Markdown pages (MyST), with `colon_fence`, `deflist` and `substitution` |
-| `sphinx.ext.todo` | always | `{todo}` notes, shown in internal sets alone |
-| `sphinxcontrib.mermaid` | always | `{mermaid}` diagrams |
-| `sphinx_design` | by the set | grids, cards, tabs, dropdowns and badges (`{grid}`, `{card}`, `{tab-set}`, `{dropdown}`) |
-| `sphinxcontrib.youtube` | by the set | embedded videos (`{youtube}`, `{vimeo}`) |
-
-Sphinx's own extensions (`sphinx.ext.*`), such as `sphinx.ext.intersphinx` or `sphinx.ext.autosectionlabel`, come with
-it. To switch one on, add it to the set's `conf.py`:
-
-```python
-from mondarth_sphinx_theme import configure
-
-configure(globals())
-
-extensions += ['sphinx_design', 'sphinxcontrib.youtube']
+```yaml
+project:
+  toc:
+    - file: index.md
+    - file: guide/index.md
+      children:
+        - file: guide/setup.md
+    - title: Reference
+      children:
+        - file: reference/glossary.md
 ```
 
-An extension the image does not have is a change to the image: its `packages/sphinx-theme/requirements.txt`, pinned,
-released with the theme.
+What mystmd reads is in [its guide](https://mystmd.org/guide); what the renderer shows of it, and does not yet, is in
+[](myst-render-coverage.md). Mondarth's plugins ([](myst-plugins.md)) add `{program}`, `{command}`, `{rubric}`,
+`{todo}`, `{todolist}` and `{redirect}`, and the set's substitutions: each `{{ name }}` in its pages, written as its
+value, MyST, from its manifest:
+
+```json
+{
+  "substitutions": { "pdt": "{program}`pdt`" }
+}
+```
+
+`myst.yml` also names the toolchain image's site template and Mondarth's plugins, which its build needs: create-docs
+writes them, and the image's commands say so if they are missing.
+
+## Moving a Sphinx set
+
+`pnpm exec create-docs migrate --dir <dir>` moves a Sphinx set to mystmd, in place, then brings its generated files up
+to date for it. Bringing a Sphinx set up to date without it is refused, as its compose file would build it with the
+mystmd image. It:
+
+- writes `myst.yml`, its contents from the set's `toctree`s, from its first page down, a caption a heading over its
+  pages, and removes the `toctree`s: the contents beside each page list its pages;
+- rewrites `{doc}` roles as Markdown links;
+- moves `conf.py`'s `myst_substitutions` into the manifest, and removes `conf.py`, saying what else it set;
+- writes Sphinx's glossary syntax (terms, then their definition indented) as MyST's, a synonym pointing to its term;
+- writes a page that redirected with raw HTML as Mondarth's `{redirect}`;
+- labels each heading a link names by its anchor, as Sphinx made it (`(anchor)=`), so the link holds, and mystmd does
+  not warn of an implicit reference; a heading whose text repeats in its page is labelled each time;
+- drops `orphan` from a page's frontmatter, and sphinxcontrib-mermaid's options, a caption written as a figure;
+- says what is left to look at: a page in no `toctree`, a link to an anchor no heading has, `_static/` and
+  `_templates/`.
+
+A git repository keeps what was there: `git diff` shows what it changed. Build the set (`pnpm docs:<name>:build`) to see
+anything mystmd reports, which fails the build.
 
 ## Bringing a set up to date
 
@@ -75,12 +99,28 @@ file changed by hand since create-docs last wrote it is kept, and the difference
 The set's workflow builds it on each pull request that changes it, and publishes it:
 
 Public sets, to docs.mondarth.com
-: At each release of the package it documents, as the release's tag is pushed (`<package>-v<version>`, or
-  `v<version>` for the repository's own `package.json`; `--tag-prefix` chooses), or as the repository's release
-  workflow calls the set's (`uses: ./.github/workflows/docs-<product>-<set>.yml`, `secrets: inherit`): a tag pushed
-  with the default `GITHUB_TOKEN` starts no workflow. By hand, **Run workflow** publishes any versions, from any branch,
-  tag or commit: a correction, from the set's maintenance branch ({doc}`design`), or a release's documentation
-  published after it.
+: Its site output (`mondarth-docs site`), with its manifest, which the site renders in the Mondarth shell ({doc}`site`).
+  At each release of the package it documents, by the repository's release workflow calling the set's, with the
+  release's tag as its ref and the set's key:
+
+  ```yaml
+  extension-docs:
+    needs: release
+    if: needs.release.outputs.extension-version != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs-emma-extension.yml
+    with:
+      ref: extension-v${{ needs.release.outputs.extension-version }}
+    secrets: inherit
+  ```
+
+  The set's workflow is started by the release's tag too (`<package>-v<version>`, or `v<version>` for the repository's
+  own `package.json`; `--tag-prefix` chooses), but only by a tag pushed with a token other than the default
+  `GITHUB_TOKEN`, on a commit that does not say `[skip ci]`; semantic-release's release commits say it, so a repository
+  released by semantic-release has its release workflow call the set's, as above. By hand, **Run workflow** publishes
+  any versions, from any branch, tag or commit: a set's first publication, a correction, from the set's maintenance
+  branch ({doc}`design`), or a release's documentation published after it.
 
 Internal sets, to the repository's GitHub Pages
 : At each push to their branch (`main`; `--branch` chooses) that changes the set or the package it documents, and by
@@ -107,7 +147,7 @@ Publishing needs one thing only the repository's maintainer can do, which create
 ## Developing create-docs
 
 `packages/create-docs`, TypeScript built into `dist/` (`pnpm --filter @mondarth/create-docs build`). Its tests write
-sets into temporary repositories, check the setup against a stand-in GitHub CLI, and upload to a stand-in
-docs.mondarth.com (`pnpm --filter @mondarth/create-docs test`). CI's Documentation job writes a public and an internal
-set into a new repository, reads their workflows with actionlint and shellcheck, and builds the public one with the
-toolchain image it has just built.
+sets into temporary repositories, migrate a Sphinx set, check the setup against a stand-in GitHub CLI, and upload to a
+stand-in docs.mondarth.com (`pnpm --filter @mondarth/create-docs test`). CI's toolchain image job writes a public and
+an internal set into a new repository, reads their workflows with actionlint and shellcheck, and builds the public one,
+a substitution with it, with the image it has just built.

@@ -1,0 +1,411 @@
+/*
+ * The documentation, in the Mondarth shell: the contents beside the article, the page's own contents after it on a
+ * wide screen, and what the renderer writes for mystmd's content, in the design tokens alone (`--mdr-*`), light or
+ * dark as the reader's browser prefers or the page asks (`data-theme`).
+ */
+
+/* The header's end: the search, and the contents' toggle, at the far right. */
+.mdr-docs-header-end {
+  display: flex;
+  flex: 1;
+  gap: var(--mdr-space-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.mdr-docs-search input {
+  width: min(16rem, 40vw);
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+  color: var(--mdr-color-text);
+  font: inherit;
+}
+
+.mdr-docs-nav-toggle {
+  display: none;
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+  color: var(--mdr-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mdr-docs-nav-toggle:focus-visible {
+  outline: var(--mdr-border-width-focus) solid var(--mdr-color-focus);
+  outline-offset: 2px;
+}
+
+/* The page: the contents, the article, and the page's own contents. */
+.mdr-docs {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, var(--mdr-layout-content)) minmax(10rem, 14rem);
+  gap: var(--mdr-space-6);
+  justify-content: center;
+  align-items: start;
+}
+
+.mdr-docs-nav,
+.mdr-docs-toc {
+  position: sticky;
+  top: var(--mdr-space-4);
+  max-height: calc(100dvh - 2 * var(--mdr-space-4));
+  overflow-y: auto;
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-title {
+  display: block;
+  margin-bottom: var(--mdr-space-3);
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+  text-decoration: none;
+}
+
+.mdr-docs-nav ul,
+.mdr-docs-toc ul {
+  margin: 0;
+  padding-inline-start: var(--mdr-space-3);
+  list-style: none;
+}
+
+.mdr-docs-nav > ul,
+.mdr-docs-toc > ul {
+  padding-inline-start: 0;
+}
+
+.mdr-docs-nav li,
+.mdr-docs-toc li {
+  margin-block: var(--mdr-space-1);
+}
+
+.mdr-docs-nav a,
+.mdr-docs-toc a {
+  color: var(--mdr-color-text-muted);
+  text-decoration: none;
+}
+
+.mdr-docs-nav a:hover,
+.mdr-docs-toc a:hover {
+  color: var(--mdr-color-accent);
+  text-decoration: underline;
+}
+
+/* The page being read, among the contents; a heading over pages, not a page. */
+.mdr-docs-nav [aria-current='page'] {
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+.mdr-docs-section {
+  display: block;
+  margin-top: var(--mdr-space-4);
+  color: var(--mdr-color-text-muted);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+/* The contents' close button: on a narrow screen alone, where they open over the page. */
+.mdr-docs-nav-close {
+  display: none;
+}
+
+.mdr-docs-toc-heading {
+  margin: 0 0 var(--mdr-space-2);
+  color: var(--mdr-color-text);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+/* The article. */
+.mdr-docs-body {
+  min-width: 0;
+}
+
+.mdr-docs-body h1 {
+  margin-top: 0;
+  font-size: var(--mdr-font-size-title);
+  line-height: var(--mdr-font-line-height-tight);
+}
+
+.mdr-docs-body h2 {
+  margin-top: var(--mdr-space-6);
+  font-size: var(--mdr-font-size-large);
+}
+
+.mdr-docs-body h3 {
+  margin-top: var(--mdr-space-5);
+  font-size: var(--mdr-font-size-body);
+}
+
+/* Code: inline, and in blocks, which scroll sideways rather than widen the page. */
+code,
+pre {
+  font-family: var(--mdr-font-family-mono);
+  font-size: var(--mdr-font-size-small);
+}
+
+:not(pre) > code {
+  padding: 0 var(--mdr-space-1);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-subtle);
+}
+
+/* Code blocks on the surface, bordered: their highlighting's colours keep their contrast on it (WCAG AA), light or dark. */
+.mdr-docs-code {
+  margin-block: var(--mdr-space-4);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-surface);
+}
+
+pre {
+  margin: 0;
+  padding: var(--mdr-space-3) var(--mdr-space-4);
+  overflow-x: auto;
+  line-height: var(--mdr-font-line-height-body);
+}
+
+pre:focus-visible,
+.mdr-docs-table:focus-visible {
+  outline: var(--mdr-border-width-focus) solid var(--mdr-color-focus);
+  outline-offset: 2px;
+}
+
+/* Highlighted code (Shiki): each token's light colour, or its dark one where the page is dark, as the tokens decide. */
+.mdr-docs-code .shiki,
+.mdr-docs-code .shiki span {
+  background-color: transparent !important;
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .mdr-docs-code .shiki,
+  :root:not([data-theme='light']) .mdr-docs-code .shiki span {
+    color: var(--shiki-dark);
+  }
+}
+
+[data-theme='dark'] .mdr-docs-code .shiki,
+[data-theme='dark'] .mdr-docs-code .shiki span {
+  color: var(--shiki-dark);
+}
+
+/* Tables, as @mondarth/ui's Table sets them out, scrolling sideways in their own box. */
+.mdr-docs-table {
+  max-width: 100%;
+  margin-block: var(--mdr-space-4);
+  overflow-x: auto;
+}
+
+.mdr-docs-table table {
+  border-collapse: collapse;
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-table th,
+.mdr-docs-table td {
+  padding: var(--mdr-space-2) var(--mdr-space-3);
+  border-bottom: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* mystmd writes each cell's words as a paragraph: no margins, so rows are as tall as their words. */
+.mdr-docs-table :is(th, td) > p {
+  margin: 0;
+}
+
+.mdr-docs-table thead th {
+  background: var(--mdr-color-subtle);
+}
+
+/* Admonitions, as @mondarth/ui's Notice draws them: their title strong, their last paragraph without its margin. */
+.mdr-docs-admonition {
+  margin-block: var(--mdr-space-4);
+}
+
+.mdr-docs-admonition-title {
+  margin: 0 0 var(--mdr-space-2);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+.mdr-docs-admonition :is(p, ul, ol, dl):last-child {
+  margin-bottom: 0;
+}
+
+/* Definition lists, and the glossary: the term strong, its definition beneath. */
+dl > dt {
+  margin-top: var(--mdr-space-3);
+  font-weight: var(--mdr-font-weight-strong);
+}
+
+dl > dd {
+  margin-inline-start: var(--mdr-space-5);
+}
+
+/* Figures, images and diagrams: no wider than the article. */
+img,
+svg,
+.mermaid {
+  max-width: 100%;
+  height: auto;
+}
+
+figure {
+  margin-inline: 0;
+}
+
+figcaption {
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+}
+
+blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--mdr-space-4);
+  border-inline-start: var(--mdr-border-width-rule) solid var(--mdr-color-border);
+  color: var(--mdr-color-text-muted);
+}
+
+hr {
+  border: 0;
+  border-top: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+/* The previous and next pages, at the article's foot. */
+.mdr-docs-pager {
+  display: flex;
+  gap: var(--mdr-space-4);
+  justify-content: space-between;
+  margin-top: var(--mdr-space-7);
+  padding-top: var(--mdr-space-4);
+  border-top: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+.mdr-docs-pager a {
+  display: grid;
+  text-decoration: none;
+}
+
+.mdr-docs-pager span {
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-next {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* Search results, as the theme's script writes them. */
+.mdr-docs-results-list {
+  padding: 0;
+  list-style: none;
+}
+
+.mdr-docs-results-list li {
+  padding-block: var(--mdr-space-3);
+  border-bottom: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+}
+
+.mdr-docs-results-list p {
+  margin: var(--mdr-space-1) 0 0;
+  color: var(--mdr-color-text-muted);
+  font-size: var(--mdr-font-size-small);
+}
+
+/* A tight list: each item's words as tight as lines, though mystmd writes them as paragraphs. */
+.mdr-docs-tight > li > p {
+  margin-block: 0;
+}
+
+/* Footnotes, keyboard keys, and the rest MyST writes inline. */
+.mdr-docs-footnote {
+  display: flex;
+  gap: var(--mdr-space-2);
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-footnote > p {
+  margin: 0;
+}
+
+kbd {
+  padding: 0 var(--mdr-space-1);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+  border-radius: var(--mdr-radius-small);
+  font-family: var(--mdr-font-family-mono);
+  font-size: var(--mdr-font-size-small);
+}
+
+.mdr-docs-smallcaps {
+  font-variant: small-caps;
+}
+
+details {
+  margin-block: var(--mdr-space-4);
+  padding: var(--mdr-space-3) var(--mdr-space-4);
+  border: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+  border-radius: var(--mdr-radius-small);
+}
+
+summary {
+  font-weight: var(--mdr-font-weight-strong);
+  cursor: pointer;
+}
+
+/* Narrower: the page's own contents go, and then the contents open from the header's toggle, over the page. */
+@media (width < 72rem) {
+  .mdr-docs {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  }
+
+  .mdr-docs-toc {
+    display: none;
+  }
+}
+
+@media (width < 52rem) {
+  .mdr-docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mdr-docs-nav-toggle {
+    display: inline-block;
+  }
+
+  .mdr-docs-search input {
+    width: min(12rem, 36vw);
+  }
+
+  .mdr-docs-nav {
+    display: none;
+  }
+
+  .mdr-docs-nav-open .mdr-docs-nav-close {
+    display: block;
+    margin-bottom: var(--mdr-space-4);
+    margin-inline-start: auto;
+    padding: var(--mdr-space-2) var(--mdr-space-3);
+    border: var(--mdr-border-width-thin) solid var(--mdr-color-border-strong);
+    border-radius: var(--mdr-radius-small);
+    background: var(--mdr-color-surface);
+    color: var(--mdr-color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mdr-docs-nav.mdr-docs-nav-open {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    display: block;
+    width: min(20rem, 85vw);
+    max-height: none;
+    padding: var(--mdr-space-5) var(--mdr-space-4);
+    border-inline-end: var(--mdr-border-width-thin) solid var(--mdr-color-border);
+    background: var(--mdr-color-background);
+  }
+}

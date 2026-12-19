@@ -1,16 +1,20 @@
 import type { Manifest } from './manifest.js';
 
 /**
- * What create-docs writes. A set owns its manifest, conf.py and pages, written once; the rest is generated, and
+ * What create-docs writes. A set owns its manifest, myst.yml and pages, written once; the rest is generated, and
  * brought up to date each time create-docs runs (scaffold.ts).
  */
 
 /**
- * The toolchain image: Sphinx, MyST and the Mondarth theme, at the newest release of its major version, so that a
- * set takes the theme's fixes and features without a change of its own. `DOCS_IMAGE` replaces it, as CI does to build
- * a set with the image it has just built.
+ * The toolchain image: mystmd, Mondarth's site template, renderer and plugins, at the newest release of its major
+ * version, so that a set takes their fixes and features without a change of its own. `DOCS_IMAGE` replaces it, as CI
+ * does to build a set with the image it has just built.
  */
-export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/sphinx:0';
+export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/myst:0';
+
+/** Where the toolchain image holds the site template and Mondarth's plugins, as a set's myst.yml names them. */
+export const IMAGE_TEMPLATE = '/opt/mondarth/theme';
+export const IMAGE_PLUGINS = '/opt/mondarth/plugins/mondarth.mjs';
 
 /** The actions the generated workflow uses, pinned as this repository's own workflows pin them (a test holds them so). */
 export const ACTIONS = {
@@ -79,6 +83,11 @@ export function buildCommand(dir: string): string {
   return `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --no-deps -T docs mondarth-docs html`;
 }
 
+/** The command that builds the set's site output into `<dir>/_build/site`, for docs.mondarth.com to render. */
+export function siteCommand(dir: string): string {
+  return `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --no-deps -T docs mondarth-docs site`;
+}
+
 /**
  * The repository's own script, if it has one, that fetches or makes what the set's pages need and git does not keep,
  * as EMMA's fetches its extension's screenshots: run before each build, by the set's scripts and its workflow. Its
@@ -99,27 +108,70 @@ export function scriptsOf(layout: SetLayout): Record<string, string> {
   };
 }
 
-/** The set's conf.py: the theme's configuration, from the manifest. The set's own, to add to. */
-export function confPy(manifest: Manifest): string {
-  return `"""Sphinx configuration for ${manifest.title}: its manifest, mondarth-docs.json, and the Mondarth theme's settings."""
+/** A contents entry of myst.yml: a page, by its file, with the pages under it. */
+export interface TocEntry {
+  file?: string;
+  title?: string;
+  url?: string;
+  children?: TocEntry[];
+}
 
-from mondarth_sphinx_theme import configure
+/**
+ * Contents entries as myst.yml's `project.toc`, YAML, each line indented for its depth.
+ * @param entries - The entries
+ * @param indent - The indent of the list's items
+ * @returns Its lines
+ */
+export function tocYaml(entries: readonly TocEntry[], indent = '    '): string[] {
+  return entries.flatMap(entry => {
+    const fields = [
+      ...(entry.file === undefined ? [] : [`file: ${yamlString(entry.file)}`]),
+      ...(entry.url === undefined ? [] : [`url: ${yamlString(entry.url)}`]),
+      ...(entry.title === undefined ? [] : [`title: ${yamlString(entry.title)}`]),
+    ];
+    const [first = '', ...rest] = fields;
+    return [
+      `${indent}- ${first}`,
+      ...rest.map(field => `${indent}  ${field}`),
+      ...(entry.children === undefined || entry.children.length === 0
+        ? []
+        : [`${indent}  children:`, ...tocYaml(entry.children, `${indent}    `)]),
+    ];
+  });
+}
 
-configure(globals())
-
-# The set's own settings follow, and override the theme's: an extension, say, \`extensions.append('sphinx.ext.autodoc')\`.
-`;
+/**
+ * The set's myst.yml: its title and contents, and the toolchain image's site template and Mondarth's plugins, which
+ * the image's build needs. The set's own, to add to: its pages, listed in its contents.
+ * @param manifest - The set's manifest
+ * @param toc - Its contents: its first page alone, for a new set
+ * @returns The file
+ */
+export function mystYml(manifest: Manifest, toc: readonly TocEntry[] = [{ file: 'index.md' }]): string {
+  return [
+    `# mystmd's configuration for ${manifest.title}: its contents (project.toc), each page listed, the first its home; and`,
+    "# the toolchain image's site template and Mondarth's plugins, which its build needs. The set's own, to add to.",
+    'version: 1',
+    'project:',
+    `  title: ${yamlString(manifest.title)}`,
+    '  plugins:',
+    `    - ${IMAGE_PLUGINS}`,
+    '  toc:',
+    ...tocYaml(toc),
+    'site:',
+    `  template: ${IMAGE_TEMPLATE}`,
+    '  options:',
+    "    # Each page's address keeps its folders: developer/setup.md is developer/setup/.",
+    '    folders: true',
+    '',
+  ].join('\n');
 }
 
 /** The set's first page. */
 export function indexMd(manifest: Manifest): string {
   return `# ${manifest.title}
 
-Start here. Each page is Markdown (MyST): add one beside this, and list it in the contents below.
-
-\`\`\`{toctree}
-:maxdepth: 2
-\`\`\`
+Start here. Each page is Markdown (MyST): add one beside this, and list it in the contents, in myst.yml (project.toc).
 `;
 }
 
@@ -134,7 +186,8 @@ export function composeYaml(layout: SetLayout): string {
   return `${header(layout)}
 #
 #   pnpm docs:${layout.name}:build   build the HTML into ${layout.dir}/_build/html
-#   pnpm docs:${layout.name}:dev     live preview on http://localhost:8000 (DOCS_PORT)
+#   pnpm docs:${layout.name}:dev     live preview on http://localhost:8000 (DOCS_PORT), reloading through 8001
+#                                    (DOCS_RELOAD_PORT, the same in the container, as each page names it)
 #
 # The toolchain image is the newest of its major version: \`docker compose -f ${layout.dir}/compose.yaml pull\` fetches it.
 name: docs-${product}-${set}
@@ -149,8 +202,10 @@ services:
     environment:
       # The version the documentation describes; a release build sets it.
       DOCS_VERSION: \${DOCS_VERSION:-dev}
+      DOCS_RELOAD_PORT: \${DOCS_RELOAD_PORT:-8001}
     ports:
       - '\${DOCS_PORT:-8000}:8000'
+      - '\${DOCS_RELOAD_PORT:-8001}:\${DOCS_RELOAD_PORT:-8001}'
 `;
 }
 
@@ -203,9 +258,10 @@ function publicWorkflow(layout: SetLayout): string {
 #
 # ${manifest.title}, published to docs.mondarth.com, at /${manifest.product}/${manifest.set}/<version>/:
 #
-#   - at each release of the package it documents (${manifest.version.from}), when the release's tag is pushed
-#     (${tagPrefix}<version>), or when the release workflow calls this one (a tag pushed with the default
-#     GITHUB_TOKEN starts no workflow);
+#   - at each release of the package it documents (${manifest.version.from}), when the release workflow calls this
+#     one, with the release's tag as its ref; or when the release's tag (${tagPrefix}<version>) is pushed, which starts
+#     it only if pushed with a token other than the default GITHUB_TOKEN, on a commit that does not say [skip ci], as a
+#     semantic-release commit does;
 #   - by hand (Actions > ${'Docs: ' + manifest.title} > Run workflow): any versions, from any branch, tag or commit, as
 #     a correction to a version already released, built from its documentation maintenance branch, or the
 #     documentation of a release published after it. Each upload is a revision of its version: the newest is served.
@@ -256,13 +312,14 @@ ${buildJob(layout)}
     steps:
 ${setupSteps({ ref: true })}
 ${prepareStep(layout)}
-      # Each version is built on its own, as each page's footer names its version, then uploaded.
+      # Each version's site output is built on its own, then uploaded, for docs.mondarth.com to render, each page's
+      # footer naming its version.
       - name: Build and publish each version
         run: |
           versions="\${VERSIONS:-$(pnpm exec create-docs version --dir ${dir})}"
           for version in \${versions}; do
             rm -rf ${dir}/_build
-            DOCS_VERSION="\${version}" ${buildCommand(dir)}
+            DOCS_VERSION="\${version}" ${siteCommand(dir)}
             pnpm exec create-docs publish --dir ${dir} --version "\${version}"
           done
         env:

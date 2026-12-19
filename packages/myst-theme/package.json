@@ -1,0 +1,25 @@
+{
+  "name": "@mondarth/myst-theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mondarth's mystmd site template: a set's pages rendered by @mondarth/myst-render in the Mondarth shell, for `myst start` and `myst build --html`.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "try": "node scripts/try.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "typecheck:fallback": "tsc6 --noEmit"
+  },
+  "dependencies": {
+    "@mondarth/myst-render": "workspace:*"
+  },
+  "devDependencies": {
+    "mystmd": "1.15.0",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

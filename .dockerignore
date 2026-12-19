@@ -8,3 +8,4 @@ coverage
 **/test-results
 **/playwright-report
 apps/*/src/lib/paraglide
+**/_build
