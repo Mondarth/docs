@@ -36,7 +36,7 @@ docker compose up -d
 runs first, and the site starts once it has succeeded. To upgrade: `docker compose pull && docker compose up -d`.
 
 The `rerender` service runs once as each image starts, after the migration, and exits: it renders again what an
-earlier renderer rendered ({doc}`site`), the site serving the last good renditions meanwhile. `docker compose logs
+earlier renderer rendered ([](site.md)), the site serving the last good renditions meanwhile. `docker compose logs
 rerender` says what it did; if it exits `1`, a revision it could not render keeps its last good rendition, named in its
 log.
 
@@ -49,12 +49,12 @@ log.
 3. Restart SWAG.
 
 SWAG then sends a set's pages to the site, and serves them as stored while it is down; its other files, from the
-storage folder itself ({doc}`site`).
+storage folder itself ([](site.md)).
 
 ## Each set's key
 
 A public set uploads with a key of its own, which an administrator makes in the site's container, and gives to the
-set's repository as the secret named for it, `MONDARTH_DOCS_KEY_<PRODUCT>_<SET>` ({doc}`create-docs`):
+set's repository as the secret named for it, `MONDARTH_DOCS_KEY_<PRODUCT>_<SET>` ([](create-docs.md)):
 
 ```shell
 docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" --product-title EMMA
@@ -65,5 +65,5 @@ docker compose exec site node build/keys.js revoke <prefix>
 ## Its releases
 
 The site is released as `@mondarth/docs-site-v<version>`, and its image is pushed to `ghcr.io/mondarth/docs-site` as
-`<version>`, `<major>.<minor>`, `<major>` and `latest` ({doc}`releases`). Before its first release, its starting tag,
+`<version>`, `<major>.<minor>`, `<major>` and `latest` ([](releases.md)). Before its first release, its starting tag,
 `@mondarth/docs-site-v0.0.0`, is pushed on `main`, as each package's is.

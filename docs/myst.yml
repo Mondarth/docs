@@ -1,0 +1,28 @@
+# mystmd's configuration for Mondarth docs: its contents (project.toc), each page listed, the first its home; and
+# the toolchain image's site template and Mondarth's plugins, which its build needs. The set's own, to add to.
+version: 1
+project:
+  title: 'Mondarth docs'
+  plugins:
+    - /opt/mondarth/plugins/mondarth.mjs
+  toc:
+    - file: 'index.md'
+    - title: 'Developers'
+      children:
+        - file: 'developer/index.md'
+          children:
+            - file: 'developer/design.md'
+            - file: 'developer/myst-render.md'
+            - file: 'developer/myst-render-coverage.md'
+            - file: 'developer/myst-plugins.md'
+            - file: 'developer/myst-theme.md'
+            - file: 'developer/create-docs.md'
+            - file: 'developer/site.md'
+            - file: 'developer/deploy.md'
+            - file: 'developer/releases.md'
+            - file: 'developer/setup.md'
+site:
+  template: /opt/mondarth/theme
+  options:
+    # Each page's address keeps its folders: developer/setup.md is developer/setup/.
+    folders: true

@@ -1,7 +1,7 @@
 /**
  * Serves built documentation for the end-to-end tests, as a static host would: a page's search fetches its index,
- * which a file:// page cannot. The theme's tests serve this repository's documentation (docs/_build/html), the
- * renderer's its fixture (DOCS_HTML, from the repository's root).
+ * which a file:// page cannot. The renderer's tests serve its fixture (DOCS_HTML, from the repository's root); without
+ * it, this repository's documentation (docs/_build/html).
  */
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';

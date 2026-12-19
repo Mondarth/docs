@@ -5,5 +5,7 @@
   "audience": "internal",
   "author": "Ulenar of Mondarth",
   "source": "https://github.com/Mondarth/docs",
-  "version": { "from": "packages/sphinx-theme/package.json" }
+  "version": {
+    "from": "packages/myst-theme/package.json"
+  }
 }

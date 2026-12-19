@@ -3,16 +3,12 @@
 Mondarth's documentation tooling, and the home of Mondarth's public documentation at
 [docs.mondarth.com](https://docs.mondarth.com):
 
-- **The Mondarth Sphinx theme**: [Sphinx](https://www.sphinx-doc.org) and [MyST](https://myst-parser.readthedocs.io)
-  in the Mondarth design language, its pages in the same shell as Mondarth's other sites.
-- **The toolchain image**, `ghcr.io/mondarth/sphinx`: Sphinx, MyST and the theme, pinned, so a documentation project
-  needs no Python of its own.
 - **The project template**, `pnpm create @mondarth/docs`: a documentation set's folder, the pnpm scripts to preview
   and build it, its Docker setup and the workflow that publishes it, in a new or existing repository, monorepos too.
 - **docs.mondarth.com**: each public documentation set by product, set and version (`/emma/extension/latest/`). A
   repository may hold several sets, internal ones published to its GitHub Pages instead.
 - **The renderer**, `@mondarth/myst-render`: [mystmd](https://mystmd.org)'s site output as pages in the Mondarth shell,
-  readable without JavaScript, for the move from Sphinx to mystmd ([developer docs](docs/developer/myst-render.md)).
+  readable without JavaScript ([developer docs](docs/developer/myst-render.md)).
 - **The mystmd plugins**, `@mondarth/myst-plugins`: the roles and directives Mondarth's sets use that mystmd has not
   ([developer docs](docs/developer/myst-plugins.md)).
 - **The mystmd site template**, `@mondarth/myst-theme`: the renderer for `myst start` and `myst build --html`, with
@@ -21,8 +17,8 @@ Mondarth's documentation tooling, and the home of Mondarth's public documentatio
   template, the renderer and the plugins, with `mondarth-docs html`, `site` and `livehtml`, so a set needs nothing of its
   own installed.
 
-The theme and its toolchain image are built (this repository's own documentation uses them); the template and the
-site follow. See the [documentation](docs/index.md).
+Every set builds with mystmd and the toolchain image, this repository's own documentation included. The Sphinx theme
+and its image, `ghcr.io/mondarth/sphinx`, are retired. See the [documentation](docs/index.md).
 
 ## Developing
 

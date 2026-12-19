@@ -1,12 +1,12 @@
 # The site
 
 `apps/site` is docs.mondarth.com: a SvelteKit app that takes each public set's uploads, keeps them, and serves them
-({doc}`design`). It keeps its records in PostgreSQL (Drizzle; `drizzle/` holds its migrations) and the documentation in
+([](design.md)). It keeps its records in PostgreSQL (Drizzle; `drizzle/` holds its migrations) and the documentation in
 its storage folder, which nginx serves from too.
 
 ## Uploads
 
-`PUT /api/v1/sets/<product>/<set>/versions/<version>`, as `create-docs publish` sends it ({doc}`design`):
+`PUT /api/v1/sets/<product>/<set>/versions/<version>`, as `create-docs publish` sends it ([](design.md)):
 
 1. The key is checked: `Authorization: Bearer mdk_<prefix>_<secret>`, found by its prefix, its secret's SHA-256
    compared, and not revoked (`401` otherwise). It may upload its own set alone (`403`).

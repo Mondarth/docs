@@ -44,7 +44,7 @@ by its repository's release workflow, with a key that may publish that set alone
 
 A page is the documentation as uploaded, with the reader's place in Mondarth: docs.mondarth.com's app serves each
 HTML page, putting the reader's account menu (`@mondarth/ui`'s `UserMenu`, from the session every Mondarth site shares),
-and the notes on the page's version, into the regions the theme leaves for them ({doc}`theme`). nginx serves
+and the notes on the page's version, into the regions the renderer leaves for them ([](myst-render.md)). nginx serves
 everything else (styles, scripts, images) from the stored files, and, when the app does not answer, the HTML pages too,
 as stored: the way to sign in, and no notes. So the documentation stays up while the app is down.
 
@@ -78,14 +78,14 @@ repository's release publishes it.
 
 ## The page shell
 
-Every page, of every set, is complete static HTML in the shell of Mondarth's other sites: the Sphinx theme's templates
-reproduce `@mondarth/ui`'s `AppShell` (the top bar, and the footer with the version at its far right) and style it with
+Every page, of every set, is complete static HTML in the shell of Mondarth's other sites: the renderer renders
+`@mondarth/ui`'s `AppShell` (the top bar, and the footer with the version at its far right) and style it with
 the design tokens (`--mdr-*`), so a page looks right wherever it is served.
 
 ## The template
 
 `pnpm create @mondarth/docs` adds a set to a new or existing repository, and, run again, brings it up to date
-({doc}`create-docs`). A set owns its manifest, `conf.py` and pages, written once; the rest is generated, and written
+([](create-docs.md)). A set owns its manifest, `conf.py` and pages, written once; the rest is generated, and written
 again each run, unless it was changed by hand: its `compose.yaml`, which pins the toolchain image's major version; its
 workflow; and its scripts, named for the set (`docs:extension:dev`, `docs:extension:build`), so that several sets live
 side by side. The theme does the configuring (`configure(globals())`), so a set's `conf.py` is three lines, and a
