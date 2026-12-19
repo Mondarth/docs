@@ -1,3 +1,9 @@
+## [@mondarth/docs-site-v0.2.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.1.1...@mondarth/docs-site-v0.2.0) (2026-12-19)
+
+### Features
+
+* **docs-site:** render uploads of mystmd's site output ([d117fe7](https://github.com/Mondarth/docs/commit/d117fe73f15bda8a1fa92b052c8a70674efe3346))
+
 ## [@mondarth/docs-site-v0.1.1](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.1.0...@mondarth/docs-site-v0.1.1) (2026-12-02)
 
 ### Bug Fixes
