@@ -21,7 +21,7 @@ export async function draw(diagrams: NodeListOf<HTMLElement>): Promise<void> {
   // A drawn diagram is an image, which needs a name: its source's title (accTitle), or else the page's word for one.
   for (const diagram of diagrams) {
     const svg = diagram.querySelector('svg');
-    if (svg !== null && svg.querySelector(':scope > title') === null && !svg.hasAttribute('aria-label')) {
+    if (svg?.querySelector(':scope > title') === null && !svg.hasAttribute('aria-label')) {
       svg.setAttribute('aria-label', diagram.dataset.label ?? 'Diagram');
     }
   }
