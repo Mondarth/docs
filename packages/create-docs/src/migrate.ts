@@ -23,8 +23,9 @@ import { type TocEntry, mystYml } from './templates.js';
  *
  * A git repository keeps what was there: `git diff` shows what changed.
  *
- * The pages are read one at a time, and each rewritten as it is read; a page another links to by anchor, read before
- * that link was, is read once more, for its heading's label. What it holds at once is the largest page, the contents'
+ * The pages are read in order, a few ahead of the one being rewritten and written a few behind it, so the file
+ * system's waits overlap with the work; each is rewritten as it is read, and a page another links to by anchor, read
+ * before that link was, is read once more, for its heading's label. What it holds at once is the largest page, the contents'
  * toctrees, and the anchors links name: not the set, however large.
  */
 
@@ -46,8 +47,62 @@ interface Block {
   readonly body: string[];
 }
 
-const PAGE = /\.(md|ipynb)$/;
 const LEFT_OUT = new Set(['_build', 'node_modules', '_templates', '.git']);
+
+/**
+ * The fence a line starts with, if any: three or more backticks, tildes or colons, indented by up to three spaces, and
+ * what follows it. Read with string methods: it is asked of every line of every page.
+ * @param line - The line
+ * @returns The fence and what follows it
+ */
+function fenceOf(line: string): { fence: string; rest: string } | undefined {
+  let at = 0;
+  while (at < 3 && line[at] === ' ') at++;
+  const char = line[at];
+  if (char !== '`' && char !== '~' && char !== ':') return undefined;
+  let end = at;
+  while (line[end] === char) end++;
+  return end - at < 3 ? undefined : { fence: line.slice(at, end), rest: line.slice(end) };
+}
+
+/**
+ * Whether a text is one character, repeated.
+ * @param text - The text
+ * @param char - The character
+ * @returns Whether it is
+ */
+function isRunOf(text: string, char: string): boolean {
+  for (const each of text) if (each !== char) return false;
+  return text.length > 0;
+}
+
+/**
+ * Whether a text is a name: letters, digits, `_` and `-`.
+ * @param text - The text
+ * @returns Whether it is
+ */
+function isName(text: string): boolean {
+  if (text === '') return false;
+  for (const each of text) {
+    const code = each.charCodeAt(0);
+    const letter = (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || (code >= 48 && code <= 57);
+    if (!letter && each !== '_' && each !== '-') return false;
+  }
+  return true;
+}
+
+/**
+ * A directive's option line (`:key: value`), if the line is one.
+ * @param line - The line
+ * @returns Its key and value
+ */
+function optionOf(line: string): [string, string] | undefined {
+  const text = line.trimStart();
+  if (!text.startsWith(':')) return undefined;
+  const close = text.indexOf(':', 1);
+  const key = text.slice(1, close);
+  return close > 1 && isName(key) ? [key, text.slice(close + 1).trim()] : undefined;
+}
 
 /**
  * The fenced directive blocks of a page with a name: backtick, tilde or colon fences.
@@ -57,22 +112,22 @@ const LEFT_OUT = new Set(['_build', 'node_modules', '_templates', '.git']);
  */
 function blocksOf(lines: readonly string[], name: string): Block[] {
   const blocks: Block[] = [];
+  const opening = `{${name}}`;
   for (let at = 0; at < lines.length; at++) {
-    const open = /^(\s{0,3})(`{3,}|~{3,}|:{3,})\{([\w:-]+)\}\s*(.*)$/.exec(lines[at] ?? '');
-    if (open?.[3] !== name) continue;
-    const fence = open[2] ?? '```';
+    const open = fenceOf(lines[at] ?? '');
+    if (!open?.rest.startsWith(opening)) continue;
+    const char = open.fence.charAt(0);
     let end = at + 1;
     while (end < lines.length) {
       const close = (lines[end] ?? '').trim();
-      if (close.startsWith(fence[0] ?? '`') && close.length >= fence.length && /^(`+|~+|:+)$/.test(close)) break;
+      if (close.length >= open.fence.length && isRunOf(close, char)) break;
       end++;
     }
     const content = lines.slice(at + 1, end);
     const options = new Map<string, string>();
     let body = 0;
-    while (body < content.length && /^\s*:[\w-]+:/.test(content[body] ?? '')) {
-      const [, key = '', value = ''] = /^\s*:([\w-]+):\s*(.*)$/.exec(content[body] ?? '') ?? [];
-      options.set(key, value);
+    for (let option = optionOf(content[0] ?? ''); option !== undefined; option = optionOf(content[body] ?? '')) {
+      options.set(option[0], option[1]);
       body++;
     }
     blocks.push({ start: at, end, name, options, body: content.slice(body) });
@@ -116,7 +171,8 @@ function pageNamed(from: string, target: string, pages: Pages, root: string): st
   const base = target.startsWith('/') ? target.slice(1) : posix.join(posix.dirname(from), target);
   const path = posix.normalize(base);
   for (const candidate of [path, `${path}.md`, `${path}.ipynb`]) {
-    if (pages.has(candidate) || (PAGE.test(candidate) && existsSync(join(root, candidate)))) return candidate;
+    const page = candidate.endsWith('.md') || candidate.endsWith('.ipynb');
+    if (pages.has(candidate) || (page && existsSync(join(root, candidate)))) return candidate;
   }
   return undefined;
 }
@@ -127,8 +183,11 @@ function pageNamed(from: string, target: string, pages: Pages, root: string): st
  * @returns Its title and target
  */
 function entryOf(line: string): { title?: string; target: string } {
-  const titled = /^(.*\S)\s*<([^>]+)>$/.exec(line);
-  return titled === null ? { target: line } : { title: titled[1] ?? '', target: titled[2] ?? '' };
+  if (!line.endsWith('>')) return { target: line };
+  const open = line.lastIndexOf('<');
+  const title = line.slice(0, Math.max(open, 0)).trimEnd();
+  const target = line.slice(open + 1, -1);
+  return open <= 0 || title === '' || target === '' ? { target: line } : { title, target };
 }
 
 /**
@@ -174,7 +233,7 @@ function contentsUnder(
       const line = raw.trim();
       if (line === '' || line === 'self') continue;
       const { title, target } = entryOf(line);
-      if (/^https?:\/\//.test(target)) {
+      if (target.startsWith('https://') || target.startsWith('http://')) {
         entries.push({ url: target, ...(title === undefined ? {} : { title }) });
         continue;
       }
@@ -227,10 +286,134 @@ export function sphinxAnchor(text: string): string {
  * @returns Its text
  */
 function headingText(heading: string): string {
-  return heading
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\{[\w:-]+\}`([^`]*)`/g, '$1')
-    .replace(/[`*_]/g, '');
+  // Most headings are plain words: each replacement only where there is something for it.
+  let text = heading;
+  if (text.includes('](')) text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  if (text.includes('}`')) text = text.replace(/\{[\w:-]+\}`([^`]*)`/g, '$1');
+  if (text.includes('`') || text.includes('*') || text.includes('_')) text = text.replace(/[`*_]/g, '');
+  return text;
+}
+
+/**
+ * A line's label (`(name)=`), if it is one.
+ * @param line - The line
+ * @returns The label
+ */
+function labelOf(line: string): string | undefined {
+  if (!line.startsWith('(')) return undefined;
+  const text = line.trimEnd();
+  const label = text.slice(1, -2);
+  return text.endsWith(')=') && label !== '' && !label.includes(')') ? label : undefined;
+}
+
+/**
+ * A heading's text, if the line is a heading: up to six `#`s, then a space, its closing `#`s aside.
+ * @param line - The line
+ * @returns Its text
+ */
+function headingOf(line: string): string | undefined {
+  if (!line.startsWith('#')) return undefined;
+  let level = 0;
+  while (line[level] === '#') level++;
+  if (level > 6 || (line[level] !== ' ' && line[level] !== '\t')) return undefined;
+  const text = line.slice(level).trim();
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '#') end--;
+  return text.slice(0, end).trimEnd();
+}
+
+/**
+ * The links of a line that name an anchor (`[text](page.md#anchor)`, `[text](#anchor)`): each one's page, blank for
+ * the line's own, and anchor. Read with string methods: it is asked of every line of every page.
+ * @param line - The line
+ * @returns Each link's page and anchor
+ */
+function anchorLinksOf(line: string): readonly { target: string; anchor: string }[] {
+  // Most lines have no link: no list made for them.
+  if (!line.includes('](')) return NO_LINKS;
+  const links: { target: string; anchor: string }[] = [];
+  for (let from = line.indexOf(']('); from >= 0;) {
+    const close = line.indexOf(')', from + 2);
+    if (close < 0) break;
+    const inside = line.slice(from + 2, close);
+    const hash = inside.indexOf('#');
+    const target = inside.slice(0, Math.max(hash, 0));
+    const anchor = inside.slice(hash + 1);
+    const spaced = inside.includes(' ') || inside.includes('\t');
+    if (hash >= 0 && anchor !== '' && !spaced) {
+      links.push({ target, anchor });
+      from = line.indexOf('](', close + 1);
+    } else {
+      from = line.indexOf('](', from + 1);
+    }
+  }
+  return links;
+}
+
+const NO_LINKS: readonly { target: string; anchor: string }[] = [];
+
+/** How many pages are read ahead of the one being rewritten, and written behind it, at once: I/O overlapped, bounded. */
+const WINDOW = 16;
+
+/**
+ * Each page's text, in order, read ahead of the one being rewritten, up to WINDOW at a time: the file system's waits
+ * overlapped with the work, and no more than WINDOW pages held.
+ * @param root - The set's folder
+ * @param pages - The pages, in the order to read them
+ * @yields Each page and its text
+ */
+async function* readAhead(root: string, pages: Iterable<string>): AsyncGenerator<[string, string]> {
+  const pending: [string, Promise<string>][] = [];
+  const iterator = pages[Symbol.iterator]();
+  const fill = (): void => {
+    while (pending.length < WINDOW) {
+      const next = iterator.next();
+      if (next.done === true) return;
+      pending.push([next.value, readFile(join(root, next.value), 'utf8')]);
+    }
+  };
+  fill();
+  for (let head = pending.shift(); head !== undefined; head = pending.shift()) {
+    const text = await head[1];
+    fill();
+    yield [head[0], text];
+  }
+}
+
+/** Writes pages behind the one being rewritten, up to WINDOW at a time, the rest waiting for one to finish. */
+class Writer {
+  readonly #pending = new Set<Promise<void>>();
+
+  /**
+   * Writes a page, once fewer than WINDOW are being written.
+   * @param path - The page's path
+   * @param text - Its text
+   */
+  async write(path: string, text: string): Promise<void> {
+    while (this.#pending.size >= WINDOW) await Promise.race(this.#pending);
+    const written = writeFile(path, text).finally(() => this.#pending.delete(written));
+    this.#pending.add(written);
+  }
+
+  /** Waits for every page written to be written. */
+  async settle(): Promise<void> {
+    await Promise.all(this.#pending);
+  }
+}
+
+/**
+ * Whether a link's target has a scheme (`https:`, `mailto:`): lower-case letters, then a colon.
+ * @param target - The target
+ * @returns Whether it has
+ */
+function hasScheme(target: string): boolean {
+  const colon = target.indexOf(':');
+  if (colon <= 0) return false;
+  for (let at = 0; at < colon; at++) {
+    const code = target.charCodeAt(at);
+    if (code < 97 || code > 122) return false;
+  }
+  return true;
 }
 
 /**
@@ -242,16 +425,18 @@ function headingText(heading: string): string {
  * @returns How many headings were labelled, and every label the page then has
  */
 function labelHeadings(lines: string[], anchors: ReadonlySet<string>): { labels: number; labelled: Set<string> } {
-  const labelled = new Set(
-    lines.map(line => /^\(([^)]+)\)=\s*$/.exec(line)?.[1]).filter((label): label is string => label !== undefined),
-  );
+  const labelled = new Set<string>();
+  for (const line of lines) {
+    const label = labelOf(line);
+    if (label !== undefined) labelled.add(label);
+  }
   if (anchors.size === 0) return { labels: 0, labelled };
   const headings: { at: number; base: string; anchor: string }[] = [];
   const counts = new Map<string, number>();
   lines.forEach((line, at) => {
-    const heading = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
-    if (heading === null) return;
-    const base = sphinxAnchor(headingText(heading[1] ?? ''));
+    const heading = headingOf(line);
+    if (heading === undefined) return;
+    const base = sphinxAnchor(headingText(heading));
     const seen = counts.get(base) ?? 0;
     counts.set(base, seen + 1);
     headings.push({ at, base, anchor: seen === 0 ? base : `${base}-${String(seen)}` });
@@ -275,7 +460,11 @@ function labelHeadings(lines: string[], anchors: ReadonlySet<string>): { labels:
  * @returns It, as MyST's, or as it is, where it is MyST's already
  */
 export function glossaryAsMyst(body: readonly string[]): string[] {
-  if (body.some(line => /^\s*:\s/.test(line))) return [...body];
+  const myst = (line: string): boolean => {
+    const text = line.trimStart();
+    return text.startsWith(': ') || text.startsWith(':\t');
+  };
+  if (body.some(myst)) return [...body];
   const out: string[] = [];
   const entries: { terms: string[]; definition: string[] }[] = [];
   let current: { terms: string[]; definition: string[] } | undefined;
@@ -285,7 +474,7 @@ export function glossaryAsMyst(body: readonly string[]): string[] {
       else if (current !== undefined) current.definition.push('');
       continue;
     }
-    if (/^\s/.test(line)) {
+    if (line.startsWith(' ') || line.startsWith('\t')) {
       current?.definition.push(line.trim());
       continue;
     }
@@ -356,13 +545,16 @@ export async function migrate(root: string): Promise<Migration> {
   const anchored = new Map<string, Set<string>>();
   const labelledOf = new Map<string, Set<string>>();
   const revisit = new Set<string>();
-  for (const page of pages) {
+  const writer = new Writer();
+  for await (const [page, text] of readAhead(root, pages)) {
     const changes: string[] = [];
-    let lines = (await readFile(join(root, page), 'utf8')).split('\n');
-    if (lines.slice(0, 20).some(line => /^orphan:\s*true\s*$/.test(line))) orphans.add(page);
+    let lines = text.split('\n');
+    if (lines.slice(0, 20).some(line => line.startsWith('orphan:') && line.slice(7).trim() === 'true')) {
+      orphans.add(page);
+    }
     for (const line of lines) {
-      for (const [, target = '', anchor = ''] of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
-        if (/^[a-z]+:/.test(target)) continue;
+      for (const { target, anchor } of anchorLinksOf(line)) {
+        if (hasScheme(target)) continue;
         const on = target === '' ? page : pageNamed(page, target, pages, root);
         if (on === undefined) continue;
         const name = decodeURIComponent(anchor);
@@ -411,20 +603,25 @@ export async function migrate(root: string): Promise<Migration> {
 
     let docs = 0;
     lines = lines.map(line =>
-      line.replace(/\{doc\}`([^`]+)`/g, (whole, inner: string) => {
-        const { title, target } = entryOf(inner.trim());
-        const found = pageNamed(page, target, pages, root);
-        if (found === undefined) {
-          notes.push(`${page}: {doc}\`${inner}\` names no page of the set: left as it is`);
-          return whole;
-        }
-        docs++;
-        return `[${title ?? ''}](${posix.relative(posix.dirname(page), found)})`;
-      }),
+      !line.includes('{doc}`')
+        ? line
+        : line.replace(/\{doc\}`([^`]+)`/g, (whole, inner: string) => {
+            const { title, target } = entryOf(inner.trim());
+            const found = pageNamed(page, target, pages, root);
+            if (found === undefined) {
+              notes.push(`${page}: {doc}\`${inner}\` names no page of the set: left as it is`);
+              return whole;
+            }
+            docs++;
+            return `[${title ?? ''}](${posix.relative(posix.dirname(page), found)})`;
+          }),
     );
     if (docs > 0) changes.push(`${String(docs)} {doc} role${docs === 1 ? '' : 's'} as links`);
 
-    const refresh = lines.findIndex(line => /<meta\s+http-equiv=["']refresh["']/i.test(line));
+    // A rare line: matched only where it may be.
+    const refresh = lines.findIndex(
+      line => (line.includes('equiv') || line.includes('EQUIV')) && /<meta\s+http-equiv=["']refresh["']/i.test(line),
+    );
     if (refresh >= 0) {
       const url = /url=([^"'>\s]+)/i.exec(lines[refresh] ?? '')?.[1];
       const raw = blocksOf(lines, 'raw').find(block => block.start < refresh && block.end > refresh);
@@ -451,19 +648,22 @@ export async function migrate(root: string): Promise<Migration> {
     if (labels > 0) changes.push(`${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links to them`);
 
     if (changes.length === 0) continue;
-    await writeFile(join(root, page), lines.join('\n'));
+    await writer.write(join(root, page), lines.join('\n'));
     done.push(`${page}: ${changes.join('; ')}`);
   }
+  // Every page written before any is read again.
+  await writer.settle();
 
   // The pages read before a link to them: labelled now, each read once more.
-  for (const page of revisit) {
-    const lines = (await readFile(join(root, page), 'utf8')).split('\n');
+  for await (const [page, text] of readAhead(root, revisit)) {
+    const lines = text.split('\n');
     const { labels, labelled } = labelHeadings(lines, anchored.get(page) ?? new Set());
     labelledOf.set(page, labelled);
     if (labels === 0) continue;
-    await writeFile(join(root, page), lines.join('\n'));
+    await writer.write(join(root, page), lines.join('\n'));
     done.push(`${page}: ${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links from pages after it`);
   }
+  await writer.settle();
   for (const [page, anchors] of anchored) {
     for (const anchor of anchors) {
       if (labelledOf.get(page)?.has(anchor) !== true) {
