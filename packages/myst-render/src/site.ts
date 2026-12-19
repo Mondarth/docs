@@ -59,6 +59,11 @@ export interface Site {
   readonly title: string;
   /** Every page, the set's index first, in the contents' order: the order previous and next follow. */
   readonly pages: readonly SitePage[];
+  /**
+   * The pages the contents list as hidden (an orphan Sphinx built, such as a page that has moved): rendered, and
+   * reached by links, but out of the contents and of previous and next.
+   */
+  readonly hidden: readonly SitePage[];
   readonly contents: readonly ContentsNode[];
 }
 
@@ -77,11 +82,23 @@ export function siteOf(config: MystConfig): Site {
     title: project.title ?? project.index,
     address: addressOf(project.index),
   };
-  const pages = [
-    index,
-    ...entries.flatMap(({ slug, title }) => (slug === undefined ? [] : [{ slug, title, address: addressOf(slug) }])),
-  ];
-  return { title: index.title, pages, contents: treeOf(entries) };
+  const pagesOf = (listed: readonly MystContentsEntry[]): SitePage[] =>
+    listed.flatMap(({ slug, title }) => (slug === undefined ? [] : [{ slug, title, address: addressOf(slug) }]));
+  return {
+    title: index.title,
+    pages: [index, ...pagesOf(entries)],
+    hidden: pagesOf(project.hiddenPages ?? []),
+    contents: treeOf(entries),
+  };
+}
+
+/**
+ * Every page of the set: those in its contents, in order, then the hidden ones.
+ * @param site - The set
+ * @returns Its pages
+ */
+export function allPagesOf(site: Site): SitePage[] {
+  return [...site.pages, ...site.hidden];
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addressOf, leadsTo, neighboursOf, relative, siteOf } from '../src/site.ts';
+import { addressOf, allPagesOf, leadsTo, neighboursOf, relative, siteOf } from '../src/site.ts';
 
 import type { MystConfig } from '../src/types.ts';
 
@@ -61,6 +61,7 @@ const CONFIG: MystConfig = {
         { title: 'Reference', level: 1 },
         { slug: 'reference.glossary', title: 'Glossary', level: 2 },
       ],
+      hiddenPages: [{ slug: 'reference.terms', title: 'Terms', level: 2 }],
     },
   ],
 };
@@ -85,6 +86,19 @@ describe('siteOf', () => {
       ['Reference', ['Glossary']],
     ]);
     expect(site.contents[1]?.address).toBeUndefined();
+  });
+
+  it('keeps hidden pages apart: out of the contents and the order, but among all the pages', () => {
+    expect(site.hidden).toEqual([{ slug: 'reference.terms', title: 'Terms', address: 'reference/terms' }]);
+    expect(site.pages.map(page => page.slug)).not.toContain('reference.terms');
+    expect(site.contents.flatMap(node => node.children.map(child => child.title))).not.toContain('Terms');
+    expect(
+      allPagesOf(site)
+        .map(page => page.address)
+        .at(-1),
+    ).toBe('reference/terms');
+    expect(neighboursOf(site, 'reference/terms')).toEqual({});
+    expect(siteOf({ projects: [{ index: 'index', pages: [] }] }).hidden).toEqual([]);
   });
 
   it('refuses a site with no project, or several', () => {
