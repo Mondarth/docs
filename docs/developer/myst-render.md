@@ -17,6 +17,9 @@ renderer reads those and writes, for each page, a complete HTML document:
   reader's account and the version notes (`<!--mdr:account-->`, `<!--mdr:versions-->`), as the theme writes them;
 - the page's own sections beside it, from its second- and third-level headings.
 
+A page the contents list as `hidden` (`config.json`'s `hiddenPages`) is rendered the same, but is in neither the contents
+nor any page's previous and next: a page that has moved, say, reached by its old address.
+
 A page reads in full without JavaScript. Code is highlighted as it is rendered (Shiki), in colours for a light page and
 a dark one, which the stylesheet chooses between. The theme's script (`assets/mondarth.js`) only adds to a page: the
 contents' toggle on a narrow screen, the search page's results, and the diagrams, drawn by mermaid, which a page with

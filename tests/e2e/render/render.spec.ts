@@ -125,6 +125,12 @@ test.describe('a page that has moved, without JavaScript or the refresh', () => 
     expect(html).toContain('<meta http-equiv="refresh" content="0; url=../glossary/">');
     expect(html).toMatch(/This page has moved:\s*<a href="\.\.\/glossary\/">Glossary<\/a>/);
   });
+
+  test('is hidden: in neither the contents nor the pages before and after', async ({ request }) => {
+    const images = await (await request.get(`${AT}/reference/images/`)).text();
+    expect(images).toContain('href="../glossary/"');
+    expect(images).not.toContain('moved/');
+  });
 });
 
 test('search finds a page, and leads to it', async ({ page }) => {

@@ -14,7 +14,7 @@ import { CONTENT_FILES, contextOf } from './context.ts';
 import { highlightAll } from './highlight.ts';
 import { unrenderedIn } from './nodes.ts';
 import { REDIRECT, isRedirectTarget } from './redirect.ts';
-import { relative, siteOf } from './site.ts';
+import { allPagesOf, relative, siteOf } from './site.ts';
 import { sectionsOf } from './toc.ts';
 
 import type { Site } from './site.ts';
@@ -119,9 +119,9 @@ function titleOf(page: string, site: Site): string {
  * @returns The page's HTML document, and what in it has no full rendering
  */
 export async function renderPage(site: Site, page: MystPage, shell: ShellOptions): Promise<RenderedPage> {
-  const entry = site.pages.find(({ slug }) => slug === page.slug);
+  const entry = allPagesOf(site).find(({ slug }) => slug === page.slug);
   if (entry === undefined) throw new Error(`The set's contents have no page ${page.slug}`);
-  const titles = new Map(site.pages.map(({ address, title }) => [address, title]));
+  const titles = new Map(allPagesOf(site).map(({ address, title }) => [address, title]));
   const context = contextOf(entry.address, await highlightAll(page.mdast), shell.messages, titles);
   const moved = redirectOf(page.mdast);
   const title = page.frontmatter.title ?? entry.title;
@@ -186,7 +186,7 @@ export function renderSearchPage(site: Site, shell: ShellOptions): string {
     SEARCH,
     new Map(),
     shell.messages,
-    new Map(site.pages.map(({ address, title }) => [address, title])),
+    new Map(allPagesOf(site).map(({ address, title }) => [address, title])),
   );
   const { head, body } = render(SearchContent, { props: { site, shell, context } });
   return documentOf({
@@ -298,7 +298,7 @@ export async function renderSite(
   const site = siteOf((await source.json('config.json')) as MystConfig);
   const problems: Problem[] = [];
   const files = new Set<string>();
-  for (const { slug, address } of site.pages) {
+  for (const { slug, address } of allPagesOf(site)) {
     const page = (await source.json(`content/${slug}.json`)) as MystPage;
     const { html, unrendered } = await renderPage(site, page, shell);
     await sink.write(address === '' ? 'index.html' : `${address}/index.html`, html);
@@ -316,7 +316,7 @@ export async function renderSite(
       await sink.write(`${THEME_FILES}/${relativePath(theme, path)}`, await readFile(path));
     }
   }
-  return { pages: site.pages.length + 1, files: files.size, problems };
+  return { pages: allPagesOf(site).length + 1, files: files.size, problems };
 }
 
 /**
