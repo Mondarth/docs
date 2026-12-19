@@ -114,7 +114,7 @@ building it: `tests/image-set` built, each of its substitutions checked, a broke
 ## Testing
 
 ```bash
-pnpm --filter @mondarth/myst-theme test   # builds the renderer and the plugins, then the tests
+pnpm --filter @mondarth/myst-theme test   # the tests, of the built renderer and plugins: build them first
 ```
 
 The tests copy the renderer's fixture, give it the template, the plugins and a public set's manifest, and build it with
