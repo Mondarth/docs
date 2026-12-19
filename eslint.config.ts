@@ -22,6 +22,8 @@ export default defineConfig(
       'packages/myst-plugins/tests/project/_build/**',
       'tests/e2e/render-results/**',
       'tests/e2e/render-report/**',
+      'tests/e2e/docs-results/**',
+      'tests/e2e/docs-report/**',
       // Paraglide's, compiled from the site's messages.
       'apps/*/src/lib/paraglide/**',
     ],

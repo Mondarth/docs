@@ -26,8 +26,8 @@ const browserJobs = Object.entries(workflow.jobs).filter(([, job]) =>
 );
 
 describe("the browser tests' image", () => {
-  it("runs the renderer's tests", () => {
-    expect(browserJobs.map(([name]) => name).sort()).toEqual(['render-e2e']);
+  it("runs the documentation's tests and the renderer's", () => {
+    expect(browserJobs.map(([name]) => name).sort()).toEqual(['e2e', 'render-e2e']);
   });
 
   it.each(browserJobs)('is, in %s, the release of Playwright the tests run with', (_, job) => {

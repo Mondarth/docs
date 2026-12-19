@@ -20,6 +20,7 @@ From the repository root:
 | `pnpm test`               | The repository's own tests, the renderer and plugins built, then each package's |
 | `pnpm build:docs`         | This documentation, into `docs/_build/html`; warnings fail it    |
 | `pnpm devserve:docs`      | This documentation with live reload, on <http://localhost:8090>  |
+| `pnpm test:e2e` | This documentation, as the toolchain image builds it, in three browsers (after `build:docs`) |
 | `pnpm test:e2e:render`    | The renderer's fixture in three browsers (after `pnpm --filter @mondarth/myst-render fixture`) |
 | `pnpm commit`             | A Conventional Commit, through Commitizen's prompt               |
 | `pnpm release:dry-run`    | What would be released, without releasing it                    |

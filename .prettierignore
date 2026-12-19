@@ -11,6 +11,8 @@ packages/myst-render/tests/probe/_build/
 packages/myst-plugins/tests/project/_build/
 tests/e2e/render-results/
 tests/e2e/render-report/
+tests/e2e/docs-results/
+tests/e2e/docs-report/
 CHANGELOG.md
 # Prettier does not understand MyST: it re-indents directive fences and definition lists.
 docs/**/*.md

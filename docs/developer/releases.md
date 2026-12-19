@@ -38,7 +38,7 @@ the release's tag, for `linux/amd64` and `linux/arm64`, and pushed to `ghcr.io/m
 `@mondarth/create-docs` is published to npm: its release builds it into `dist/` and publishes it with pnpm, through
 npm's trusted publishing, so no token is kept, and npm records where it was built.
 
-Nothing is released unless CI passes in full, the renderer in the browsers with it. `pnpm release:dry-run` shows what
+Nothing is released unless CI passes in full, this documentation and the renderer in the browsers with it. `pnpm release:dry-run` shows what
 would be released.
 
 ## Setting up the repository

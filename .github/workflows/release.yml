@@ -2,7 +2,7 @@ name: Release
 
 # Pushes to `main` (normally a merge from `dev`) are released:
 #
-#   1. CI runs in full, the renderer in the browsers with it. Nothing is released unless it passes.
+#   1. CI runs in full, this documentation and the renderer in the browsers with it. Nothing is released unless it passes.
 #   2. semantic-release runs for each package (`pnpm release`): it works out the package's version
 #      from the commits that change it, tags it `<package name>-v<version>`, writes its changelog
 #      and creates its GitHub release.

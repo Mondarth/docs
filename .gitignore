@@ -13,6 +13,8 @@ test-results/
 # The renderer's end-to-end results, and the fixture it builds
 tests/e2e/render-results/
 tests/e2e/render-report/
+tests/e2e/docs-results/
+tests/e2e/docs-report/
 packages/myst-render/tests/fixture/_build/
 packages/myst-render/tests/probe/_build/
 packages/myst-plugins/tests/project/_build/

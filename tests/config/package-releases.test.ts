@@ -82,7 +82,7 @@ describe('the releases', () => {
     expect(workflow.jobs.release?.steps?.map(step => step.run)).toContain('pnpm release');
   });
 
-  it('wait for CI, the renderer in the browsers with it', () => {
+  it('wait for CI, the documentation and the renderer in the browsers with it', () => {
     expect(workflow.jobs.release?.needs).toBe('ci');
   });
 
