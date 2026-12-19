@@ -12,6 +12,7 @@ import { migrate } from './migrate.js';
 import {
   AUDIENCES,
   type Audience,
+  MANIFEST,
   type Manifest,
   SLUG,
   problemsOf,
@@ -299,7 +300,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
       const manifest = await requireManifest(folder);
       const published = await publish({
         manifest,
-        html: join(folder, '_build', 'html'),
+        output: join(folder, '_build', 'site'),
+        manifestFile: join(folder, MANIFEST),
         version: values.version,
         key: io.env[KEY_VARIABLE],
         site: io.env.MONDARTH_DOCS_URL ?? SITE,

@@ -2,13 +2,18 @@
  * An upload of a set's version, as create-docs makes it (PUT /api/v1/sets/<product>/<set>/versions/<version>): the
  * key checked, the archive unpacked out of sight, then kept as the version's next revision and served, the set's
  * latest moved to it if it is now the newest stable version. Answered as the contract in the design says.
+ *
+ * The archive is a set's built HTML, served as it is, or mystmd's site output, which is rendered (rendition.ts), off
+ * the server's main thread, before the revision is served: its pages in the Mondarth shell, as the site's renderer
+ * renders them now, and again when it changes (rerender.ts).
  */
 import { and, desc, eq } from 'drizzle-orm';
 
 import { ArchiveError, unpack } from './archive.js';
 import { revisions, versions } from './db/schema.js';
 import { verifyKey } from './keys.js';
-import { discard, keepRevision, serveLatest, serveRevision, stagingDir } from './storage.js';
+import { renderOffThread } from './render-thread.js';
+import { discard, keepRevision, keepSource, serveLatest, serveRevision, stagingDir } from './storage.js';
 import { VERSION, isPrerelease, latestOf } from './versions.js';
 
 import type { Database } from './db/database.js';
@@ -109,11 +114,27 @@ export async function upload(context: UploadContext, request: UploadRequest): Pr
         .orderBy(desc(revisions.number))
         .limit(1);
       const next = (last?.number ?? 0) + 1;
-      await tx.insert(revisions).values({ versionId: held.id, number: next, keyId: key.keyId, ...unpacked });
-      await tx.update(versions).set({ currentRevision: next }).where(eq(versions.id, held.id));
+      const at = { product, set, version, number: next };
 
-      kept = await keepRevision(storage, staged, { product, set, version, number: next });
-      await serveRevision(storage, { product, set, version, number: next });
+      // mystmd's site output is kept as the revision's source, and rendered; a set's built HTML is served as it is.
+      let served: string | undefined;
+      let renderer: string | undefined;
+      if (unpacked.format === 'site') {
+        kept = await keepSource(storage, staged, at);
+        const rendition = await renderOffThread(storage, at);
+        ({ served } = rendition.rendered);
+        renderer = rendition.renderer;
+        if (rendition.rendered.problems.length > 0) {
+          log.warn('Rendered, but not all of it in full', { ...at, problems: rendition.rendered.problems });
+        }
+      } else {
+        kept = await keepRevision(storage, staged, at);
+      }
+      await tx
+        .insert(revisions)
+        .values({ versionId: held.id, number: next, keyId: key.keyId, ...unpacked, ...(renderer && { renderer }) });
+      await tx.update(versions).set({ currentRevision: next }).where(eq(versions.id, held.id));
+      await serveRevision(storage, at, served);
       const all = await tx.select({ version: versions.version }).from(versions).where(eq(versions.setId, key.setId));
       const latest = latestOf(all.map(row => row.version));
       if (latest === version) await serveLatest(storage, { product, set, version });

@@ -99,7 +99,8 @@ file changed by hand since create-docs last wrote it is kept, and the difference
 The set's workflow builds it on each pull request that changes it, and publishes it:
 
 Public sets, to docs.mondarth.com
-: At each release of the package it documents, by the repository's release workflow calling the set's, with the
+: Its site output (`mondarth-docs site`), with its manifest, which the site renders in the Mondarth shell ({doc}`site`).
+  At each release of the package it documents, by the repository's release workflow calling the set's, with the
   release's tag as its ref and the set's key:
 
   ```yaml

@@ -124,11 +124,19 @@ describe('every workflow', () => {
     for (const job of Object.values(workflow.jobs)) {
       const steps = job.steps;
       const prepare = steps.findIndex(step => step.run === `pnpm run --if-present docs:${layout.name}:prepare`);
-      const build = steps.findIndex(step => step.run?.includes('mondarth-docs html') === true);
+      // A pull request's build is its HTML; a public set's publication, its site output, for the site to render.
+      const build = steps.findIndex(step => /mondarth-docs (html|site)/.test(step.run ?? ''));
       expect(prepare).toBeGreaterThan(-1);
       expect(prepare).toBeLessThan(build);
       expect(steps[prepare]?.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
     }
+  });
+
+  it("publishes a public set's site output, built version by version, for docs.mondarth.com to render", () => {
+    const publish = workflowOf(workflowYaml(layoutOf(PUBLIC, 'packages/extension/docs'))).jobs.publish;
+    const step = publish?.steps.find(each => each.run?.includes('create-docs publish') === true);
+    expect(step?.run).toContain('mondarth-docs site');
+    expect(step?.run).not.toContain('mondarth-docs html');
   });
 
   it.each([

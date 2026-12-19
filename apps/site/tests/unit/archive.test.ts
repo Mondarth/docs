@@ -26,9 +26,15 @@ describe('unpacking an upload', () => {
   it.each(['gnu', 'pax'] as const)('takes what tar writes (%s), long names too', async format => {
     const files = { 'index.html': '<h1>Home</h1>', '_static/mondarth.css': 'body {}', [LONG]: 'deep' };
     const { folder, unpacked } = await into(await systemTarOf(files, format));
-    expect(await unpacked).toEqual({ files: 3, bytes: 13 + 7 + 4 });
+    expect(await unpacked).toEqual({ files: 3, bytes: 13 + 7 + 4, format: 'html' });
     expect(await readFile(join(folder, 'index.html'), 'utf8')).toBe('<h1>Home</h1>');
     expect(await readFile(join(folder, LONG), 'utf8')).toBe('deep');
+  });
+
+  it("takes mystmd's site output, as what it is", async () => {
+    const files = { 'config.json': '{}', 'content/index.json': '{}', 'public/shot.png': 'png' };
+    const { unpacked } = await into(await systemTarOf(files));
+    expect(await unpacked).toEqual({ files: 3, bytes: 7, format: 'site' });
   });
 
   it('takes a ustar name with its prefix, and folders', async () => {

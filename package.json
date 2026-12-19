@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "test": "pnpm test:repo && pnpm -r test",
+    "test": "pnpm test:repo && pnpm --filter @mondarth/myst-render --filter @mondarth/myst-plugins build && pnpm -r test",
     "test:repo": "vitest run",
     "test:coverage": "pnpm test:repo && pnpm -r test:coverage",
     "prepare": "husky",

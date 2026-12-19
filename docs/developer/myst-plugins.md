@@ -68,7 +68,7 @@ a directive returns.
 
 ```bash
 pnpm --filter @mondarth/myst-plugins build   # dist/mondarth.mjs
-pnpm --filter @mondarth/myst-plugins test    # builds it, then the tests
+pnpm --filter @mondarth/myst-plugins test    # the tests, of the built file: build it first
 ```
 
 The tests build `tests/project`, a set using every plugin, with the pinned mystmd and the built file, as an internal set

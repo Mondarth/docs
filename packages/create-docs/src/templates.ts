@@ -83,6 +83,11 @@ export function buildCommand(dir: string): string {
   return `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --no-deps -T docs mondarth-docs html`;
 }
 
+/** The command that builds the set's site output into `<dir>/_build/site`, for docs.mondarth.com to render. */
+export function siteCommand(dir: string): string {
+  return `DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f ${dir}/compose.yaml run --rm --no-deps -T docs mondarth-docs site`;
+}
+
 /**
  * The repository's own script, if it has one, that fetches or makes what the set's pages need and git does not keep,
  * as EMMA's fetches its extension's screenshots: run before each build, by the set's scripts and its workflow. Its
@@ -307,13 +312,14 @@ ${buildJob(layout)}
     steps:
 ${setupSteps({ ref: true })}
 ${prepareStep(layout)}
-      # Each version is built on its own, as each page's footer names its version, then uploaded.
+      # Each version's site output is built on its own, then uploaded, for docs.mondarth.com to render, each page's
+      # footer naming its version.
       - name: Build and publish each version
         run: |
           versions="\${VERSIONS:-$(pnpm exec create-docs version --dir ${dir})}"
           for version in \${versions}; do
             rm -rf ${dir}/_build
-            DOCS_VERSION="\${version}" ${buildCommand(dir)}
+            DOCS_VERSION="\${version}" ${siteCommand(dir)}
             pnpm exec create-docs publish --dir ${dir} --version "\${version}"
           done
         env:

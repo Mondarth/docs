@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { access } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { CreateDocsError } from './errors.js';
 import type { Manifest } from './manifest.js';
@@ -8,12 +8,14 @@ import { KEY_VARIABLE, keySecretOf } from './templates.js';
 import { checkedVersion } from './version.js';
 
 /**
- * Uploads a public set's built HTML to docs.mondarth.com, as one of its versions. The upload, as the site takes it:
+ * Uploads a public set's built site output to docs.mondarth.com, as one of its versions, for the site to render in
+ * the Mondarth shell. The upload, as the site takes it:
  *
  *   PUT <site>/api/v1/sets/<product>/<set>/versions/<version>
  *   Authorization: Bearer <the set's key>
  *   Content-Type: application/gzip
- *   <the HTML, as a gzipped tar of the build's folder, index.html at its root>
+ *   <mystmd's site output (`mondarth-docs site`, `_build/site`), as a gzipped tar, its config.json at its root, with
+ *    the set's manifest, mondarth-docs.json, which the site frames its pages from>
  *
  * Each upload is a revision of its version: the site serves the newest, keeps the earlier ones, and moves the set's
  * `latest` only to a newer version than it had. It answers 201 with what it published, as {@link Published}.
@@ -33,24 +35,31 @@ export interface Published {
 /** What to upload, where, and how: the site, the request and the packing replaceable, as tests replace them. */
 export interface PublishOptions {
   manifest: Manifest;
-  /** The built HTML's folder. */
-  html: string;
+  /** The built site output's folder: `_build/site`, as `mondarth-docs site` writes it. */
+  output: string;
+  /** The set's manifest file, uploaded beside the output, which the site frames the set's pages from. */
+  manifestFile: string;
   version: string;
   /** The set's upload key. */
   key: string | undefined;
   site?: string;
   /** Sends the request: fetch, unless a test gives another. */
   send?: typeof fetch;
-  /** Packs the folder into a gzipped tar: `tar`, unless a test gives another. */
-  pack?: (folder: string) => Promise<Uint8Array>;
+  /** Packs the folder, and the files beside it, into a gzipped tar: `tar`, unless a test gives another. */
+  pack?: (folder: string, beside?: readonly string[]) => Promise<Uint8Array>;
 }
 
-/** The folder as a gzipped tar, its files at the root, by the system's tar. */
-export function packFolder(folder: string): Promise<Uint8Array> {
+/**
+ * The folder as a gzipped tar, its files at the root, and any files given beside them, by the system's tar.
+ * @param folder - The folder
+ * @param beside - Files to put at the archive's root too, each by its own name
+ * @returns The archive
+ */
+export function packFolder(folder: string, beside: readonly string[] = []): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
     execFile(
       'tar',
-      ['-czf', '-', '-C', folder, '.'],
+      ['-czf', '-', '-C', folder, '.', ...beside.flatMap(file => ['-C', dirname(file), basename(file)])],
       { encoding: 'buffer', maxBuffer: 1024 * 1024 * 1024 },
       (error, stdout) => {
         if (error === null) resolve(new Uint8Array(stdout));
@@ -82,9 +91,9 @@ async function refusal(response: Response, manifest: Manifest): Promise<string> 
   }
 }
 
-/** Uploads the built HTML as the version, and says what the site published. */
+/** Uploads the built site output as the version, and says what the site published. */
 export async function publish(options: PublishOptions): Promise<Published> {
-  const { manifest, html, key, send = fetch, pack = packFolder } = options;
+  const { manifest, output, manifestFile, key, send = fetch, pack = packFolder } = options;
   const version = checkedVersion(options.version);
   const site = (options.site ?? SITE).replace(/\/+$/, '');
   if (manifest.audience !== 'public') {
@@ -97,13 +106,13 @@ export async function publish(options: PublishOptions): Promise<Published> {
     );
   }
   try {
-    await access(join(html, 'index.html'));
+    await access(join(output, 'config.json'));
   } catch {
-    throw new CreateDocsError(`${html} has no index.html: build the documentation first`);
+    throw new CreateDocsError(`${output} has no config.json: build the site output first (mondarth-docs site)`);
   }
 
   const url = `${site}/api/v1/sets/${manifest.product}/${manifest.set}/versions/${encodeURIComponent(version)}`;
-  const body = await pack(html);
+  const body = await pack(output, [manifestFile]);
   let response: Response;
   try {
     response = await send(url, {

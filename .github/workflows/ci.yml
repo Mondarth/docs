@@ -173,6 +173,9 @@ jobs:
           DATABASE_URL: postgres://build:build@localhost:5432/build
           SITE_URL: https://docs.example.org
           STORAGE_DIR: /srv/docs
+      # The built app loads the renderer from its built files, to render an upload of site output.
+      - name: Build the renderer
+        run: pnpm --filter @mondarth/myst-render build
       - name: Test it behind nginx
         run: pnpm --filter @mondarth/docs-site test:nginx
 
