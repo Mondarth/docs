@@ -17,7 +17,7 @@ RUN bun install --frozen-lockfile \
     && test -s packages/mystmd/dist/myst.cjs
 
 # The renderer, the plugins and the template: JavaScript and CSS, built on the builder's own platform too.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:25-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -31,7 +31,7 @@ COPY packages/myst-plugins packages/myst-plugins
 COPY packages/myst-theme packages/myst-theme
 RUN pnpm --filter @mondarth/myst-render --filter @mondarth/myst-plugins build
 
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 
 # mystmd.
 COPY --from=mystmd /mystmd/packages/mystmd/dist/myst.cjs /opt/mondarth/mystmd/myst.cjs
