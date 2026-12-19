@@ -17,6 +17,3 @@ docs/**/*.md
 packages/myst-render/tests/fixture/**/*.md
 packages/myst-render/tests/probe/**/*.md
 packages/myst-plugins/tests/project/**/*.md
-# The Sphinx theme's templates are Jinja, which Prettier reads as HTML and would rearrange; its generated parts too.
-packages/sphinx-theme/mondarth_sphinx_theme/**/*.html
-packages/sphinx-theme/mondarth_sphinx_theme/static/

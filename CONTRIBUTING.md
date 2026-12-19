@@ -49,8 +49,7 @@ CI runs all of these on every pull request, and also checks the commit messages.
 ## Code standards
 
 - All source is TypeScript in strict mode. Do not add JavaScript source files (configuration a tool requires in
-  JavaScript excepted) or use `any`. The Sphinx theme is the exception: Sphinx themes are Python and Jinja, and they
-  live only in `packages/sphinx-theme`, built and run in Docker.
+  JavaScript excepted) or use `any`.
 - Python is never installed on the host: everything that runs it runs in a container.
 - Styles use the Mondarth design tokens (`--mdr-*`, from `@mondarth/design-tokens`), never values of their own.
 - Unit tests live in each package's `tests/`, mirroring `src/`. Tests of the repository's tooling are in `tests/` at
@@ -60,7 +59,7 @@ CI runs all of these on every pull request, and also checks the commit messages.
 
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org), with these extra rules:
 
-- a scope is required, in kebab-case: `fix(theme): …`;
+- a scope is required, in kebab-case: `fix(myst-render): …`;
 - the header is at most 72 characters;
 - the subject is in the imperative mood: "add", not "added" or "adds".
 

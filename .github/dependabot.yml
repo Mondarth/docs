@@ -34,18 +34,9 @@ updates:
       playwright:
         patterns: ['playwright', '@playwright/test']
 
-  # Python requirements of the documentation build.
-  - package-ecosystem: pip
-    directory: /docs
-    target-branch: dev
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build(docs)
-
-  # The documentation build's base image.
+  # The base images of the mystmd toolchain image and of the site's.
   - package-ecosystem: docker
-    directories: ['/docs']
+    directories: ['/packages/myst-theme', '/apps/site']
     target-branch: dev
     schedule:
       interval: weekly

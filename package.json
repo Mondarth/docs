@@ -1,7 +1,7 @@
 {
   "name": "mondarth-docs",
   "private": true,
-  "description": "Mondarth's documentation tooling: a Sphinx/MyST theme in the Mondarth design language, its toolchain image, a project template, and docs.mondarth.com.",
+  "description": "Mondarth's documentation tooling: a mystmd renderer, plugins and site template in the Mondarth design language, their toolchain image, a project template, and docs.mondarth.com.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.11.2",
@@ -23,8 +23,6 @@
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "typecheck:fallback": "tsc6 --noEmit && pnpm -r typecheck:fallback",
     "commit": "cz",
-    "test:theme": "docker build -q -f packages/sphinx-theme/Dockerfile -t mondarth-sphinx . >/dev/null && docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx python -m unittest -v",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "test:e2e:render": "playwright test --config tests/e2e/render.playwright.config.ts",
     "release": "pnpm --recursive --workspace-concurrency=1 exec semantic-release",
     "release:dry-run": "pnpm --recursive --workspace-concurrency=1 exec semantic-release --dry-run --no-ci"
