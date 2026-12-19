@@ -222,8 +222,8 @@ describe('create-docs', () => {
     const root = await repository();
     await main([...PUBLIC_SET, '--yes', '--no-check'], ioIn(root));
     const { mkdir, writeFile } = await import('node:fs/promises');
-    await mkdir(`${root}/packages/extension/docs/_build/html`, { recursive: true });
-    await writeFile(`${root}/packages/extension/docs/_build/html/index.html`, '<h1>EMMA</h1>');
+    await mkdir(`${root}/packages/extension/docs/_build/site`, { recursive: true });
+    await writeFile(`${root}/packages/extension/docs/_build/site/config.json`, '{}');
     const sent: string[] = [];
     const send = ((url: string) => {
       sent.push(url);
