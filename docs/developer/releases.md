@@ -17,24 +17,28 @@ cd packages/myst-theme
 GITHUB_TOKEN=$(gh auth token) pnpm exec semantic-release --dry-run --no-ci --branches <branch>   # the bump's branch, pushed
 ```
 
-The theme, `@mondarth/sphinx-theme`, is not published to a registry. Its release sets its version in `package.json`
-and `pyproject.toml`, writes its changelog, and the release workflow (`.github/workflows/release.yml`) then:
+The site template, `@mondarth/myst-theme`, is not published to a registry. Its release sets its version in
+`package.json`, writes its changelog, and the release workflow (`.github/workflows/release.yml`) then:
 
-1. builds the toolchain image from the release's tag, for `linux/amd64` and `linux/arm64` (its Node stage on the
-   builder's own platform, never emulated), and pushes it to `ghcr.io/mondarth/sphinx` as `<version>`,
-   `<major>.<minor>`, `<major>` and `latest`;
+1. builds the mystmd toolchain image from the release's tag, for `linux/amd64` and `linux/arm64`, and pushes it to
+   `ghcr.io/mondarth/myst` as `<version>`, `<major>.<minor>`, `<major>` and `latest`;
 2. brings `dev` up to date with the release commit;
-3. publishes this documentation to GitHub Pages, at the theme's version. GitHub lists a new artifact a moment after
+3. publishes this documentation to GitHub Pages, at the template's version. GitHub lists a new artifact a moment after
    it is uploaded, and Pages' own deployment can fail for a moment, so the job waits until its artifact is listed, and
    deploys once more after a failure.
 
+The renderer and the plugins are only tagged: the toolchain image and the site build them from this repository.
+
+The Sphinx theme, `@mondarth/sphinx-theme`, and its image, `ghcr.io/mondarth/sphinx`, are retired: every set builds with
+mystmd now. The images and tags published stay, for anything pinned to them; there are no new releases.
+
 The site, `@mondarth/docs-site`, is not published to a registry either: when it is released, its image is built from
-the release's tag, for `linux/amd64` and `linux/arm64`, and pushed to `ghcr.io/mondarth/docs-site` ({doc}`deploy`).
+the release's tag, for `linux/amd64` and `linux/arm64`, and pushed to `ghcr.io/mondarth/docs-site` ([](deploy.md)).
 
 `@mondarth/create-docs` is published to npm: its release builds it into `dist/` and publishes it with pnpm, through
 npm's trusted publishing, so no token is kept, and npm records where it was built.
 
-Nothing is released unless CI passes in full, the theme in the browsers with it. `pnpm release:dry-run` shows what
+Nothing is released unless CI passes in full, this documentation and the renderer in the browsers with it. `pnpm release:dry-run` shows what
 would be released.
 
 ## Setting up the repository
@@ -53,12 +57,12 @@ The first tag
   on `main`, made by hand:
 
   ```shell
-  git tag -a @mondarth/sphinx-theme-v0.0.0 -m "The theme, before its first release" origin/main
-  git push origin refs/tags/@mondarth/sphinx-theme-v0.0.0
+  git tag -a @mondarth/myst-theme-v0.0.0 -m "The site template, before its first release" origin/main
+  git push origin refs/tags/@mondarth/myst-theme-v0.0.0
   ```
 
-  And so for each package after: `@mondarth/create-docs-v0.0.0`, `@mondarth/docs-site-v0.0.0`,
-  `@mondarth/myst-render-v0.0.0`, `@mondarth/myst-plugins-v0.0.0`, `@mondarth/myst-theme-v0.0.0`.
+  And so for each package: `@mondarth/create-docs-v0.0.0`, `@mondarth/docs-site-v0.0.0`,
+  `@mondarth/myst-render-v0.0.0`, `@mondarth/myst-plugins-v0.0.0`.
 
 npm, for create-docs
 : npm's trusted publishing is set on a package that exists, so `@mondarth/create-docs` is published once by hand, as
@@ -81,11 +85,11 @@ GitHub Pages
 
 The image's visibility
 : Nothing to do: the image is labelled with this repository (`org.opencontainers.image.source`), which is public, so
-  its package, `sphinx` under Mondarth's packages, is created public and linked to it, and documentation projects
+  its package, `myst` under Mondarth's packages, is created public and linked to it, and documentation projects
   pull it without logging in.
 
 ## Using a release
 
-A documentation set uses the image at its major version, `ghcr.io/mondarth/sphinx:0`, as `pnpm create @mondarth/docs`
-writes its `compose.yaml` ({doc}`create-docs`), so that it takes each release's fixes and features without a change of
+A documentation set uses the image at its major version, `ghcr.io/mondarth/myst:0`, as `pnpm create @mondarth/docs`
+writes its `compose.yaml` ([](create-docs.md)), so that it takes each release's fixes and features without a change of
 its own.

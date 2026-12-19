@@ -14,6 +14,8 @@ import { CONTENT_FILES, contextOf } from './context.ts';
 import { highlightAll } from './highlight.ts';
 import { unrenderedIn } from './nodes.ts';
 import { REDIRECT, isRedirectTarget } from './redirect.ts';
+import { referencesOf } from './citations.ts';
+import { tabLevelsOf } from './layout.ts';
 import { allPagesOf, relative, siteOf } from './site.ts';
 import { sectionsOf } from './toc.ts';
 
@@ -38,6 +40,8 @@ export const ENGLISH: Messages = {
   version: 'Version',
   diagram: 'Diagram',
   moved: 'This page has moved:',
+  video: 'Video',
+  references: 'References',
 };
 
 /** The address of the search page within the set. */
@@ -45,6 +49,9 @@ export const SEARCH = 'search';
 
 /** The folder of the output the theme's stylesheet and scripts go in. */
 export const THEME_FILES = 'assets';
+
+/** KaTeX's stylesheet in the theme, which a page with maths links; its fonts beside it. */
+export const KATEX_STYLESHEET = 'katex/katex.css';
 
 /** A page, rendered: its HTML, and what in it has no full rendering. */
 export interface RenderedPage {
@@ -72,8 +79,10 @@ function documentOf(options: {
   readonly shell: ShellOptions;
   readonly head: string;
   readonly body: string;
+  /** Whether the page has maths, which then links KaTeX's stylesheet. */
+  readonly maths?: boolean;
 }): string {
-  const { title, description, address, shell, head, body } = options;
+  const { title, description, address, shell, head, body, maths = false } = options;
   const root = relative(address, '/');
   const theme = (file: string): string => relative(address, `/${THEME_FILES}/${file}`);
   return [
@@ -88,6 +97,7 @@ function documentOf(options: {
       : `<meta name="description" content="${escapeHtml(description)}">`,
     // Where the set's root is from this page, for the theme's script: the search index, and the diagrams' renderer.
     `<meta name="mdr-root" content="${escapeHtml(root)}">`,
+    maths ? `<link rel="stylesheet" href="${theme(KATEX_STYLESHEET)}">` : '',
     `<link rel="stylesheet" href="${theme('mondarth.css')}">`,
     `<script type="module" src="${theme('mondarth.js')}"></script>`,
     head,
@@ -122,7 +132,14 @@ export async function renderPage(site: Site, page: MystPage, shell: ShellOptions
   const entry = allPagesOf(site).find(({ slug }) => slug === page.slug);
   if (entry === undefined) throw new Error(`The set's contents have no page ${page.slug}`);
   const titles = new Map(allPagesOf(site).map(({ address, title }) => [address, title]));
-  const context = contextOf(entry.address, await highlightAll(page.mdast), shell.messages, titles);
+  const context = contextOf(
+    entry.address,
+    await highlightAll(page.mdast),
+    shell.messages,
+    titles,
+    referencesOf(page),
+    tabLevelsOf(page.mdast),
+  );
   const moved = redirectOf(page.mdast);
   const title = page.frontmatter.title ?? entry.title;
   const { head, body } = render(PageContent, {
@@ -144,9 +161,19 @@ export async function renderPage(site: Site, page: MystPage, shell: ShellOptions
       shell,
       head: moved === undefined ? head : `${redirectHead(moved.startsWith('/') ? context.link(moved) : moved)}${head}`,
       body,
+      maths: hasMaths(page.mdast),
     }),
     unrendered: unrenderedIn(page.mdast),
   };
+}
+
+/**
+ * Whether a page's content has maths.
+ * @param node - The content
+ * @returns Whether it has
+ */
+function hasMaths(node: MystNode): boolean {
+  return node.type === 'math' || node.type === 'inlineMath' || (node.children ?? []).some(hasMaths);
 }
 
 /**

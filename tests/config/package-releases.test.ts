@@ -82,16 +82,16 @@ describe('the releases', () => {
     expect(workflow.jobs.release?.steps?.map(step => step.run)).toContain('pnpm release');
   });
 
-  it('wait for CI, the theme in the browsers with it', () => {
+  it('wait for CI, the documentation and the renderer in the browsers with it', () => {
     expect(workflow.jobs.release?.needs).toBe('ci');
   });
 
-  it("publish the toolchain image, and the documentation, from the theme's release tag", () => {
-    expect(workflow.jobs.image?.if).toBe("needs.release.outputs.theme-tag != ''");
-    const imageRef = workflow.jobs.image?.steps?.find(step => step.with?.ref !== undefined)?.with?.ref;
-    expect(imageRef).toBe('${{ needs.release.outputs.theme-tag }}');
+  it("publish the mystmd toolchain image, and the documentation, from the site template's release tag", () => {
+    expect(workflow.jobs['myst-image']?.if).toBe("needs.release.outputs.theme-template-tag != ''");
+    const imageRef = workflow.jobs['myst-image']?.steps?.find(step => step.with?.ref !== undefined)?.with?.ref;
+    expect(imageRef).toBe('${{ needs.release.outputs.theme-template-tag }}');
     const pagesRef = workflow.jobs.pages?.steps?.find(step => step.with?.ref !== undefined)?.with?.ref;
-    expect(pagesRef).toBe('${{ needs.release.outputs.theme-tag || github.sha }}');
+    expect(pagesRef).toBe('${{ needs.release.outputs.theme-template-tag || github.sha }}');
   });
 
   it("publish the site's image from the site's release tag", () => {

@@ -33,7 +33,7 @@ beforeAll(async () => {
   // Something the renderer does not handle, for it to report.
   await writeFile(
     join(set, 'reference', 'images.md'),
-    `${await readFile(join(set, 'reference', 'images.md'), 'utf8')}\n$$x^2$$\n`,
+    `${await readFile(join(set, 'reference', 'images.md'), 'utf8')}\n:::{prf:theorem}\nA theorem.\n:::\n`,
   );
 });
 
@@ -84,7 +84,7 @@ describe('myst build --html', () => {
   });
 
   it('reports what it does not fully render, as a warning', () => {
-    expect(log).toMatch(/⚠️ +reference\.images: inlineMath|⚠️ +reference\.images: math/u);
+    expect(log).toMatch(/⚠️ +reference\.images: proof/u);
   });
 });
 

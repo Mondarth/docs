@@ -319,7 +319,7 @@ describe('the content', () => {
     expect(article).toMatch(
       /<div class="mdr-docs-footnote" id="fn-a"><span class="mdr-docs-footnote-label">1<\/span>\s*Note<\/div>/,
     );
-    expect(article).toContain('<details><summary>More</summary>Hidden</details>');
+    expect(article).toContain('<details class="mdr-docs-details"><summary>More</summary>Hidden</details>');
     expect(article).toContain('<blockquote>Quote</blockquote>');
     expect(article).toContain('<hr/>');
   });
@@ -462,5 +462,192 @@ describe('renderSearchPage', () => {
     expect(html).toContain('<noscript><p>Searching needs JavaScript');
     expect(html).toContain('<form class="mdr-docs-search" role="search" action="./" method="get">');
     expect(html).toContain('<meta name="mdr-root" content="../">');
+  });
+});
+
+describe('maths', () => {
+  it('is rendered as the page is, as HTML and as MathML, set apart or in its text', async () => {
+    const article = await articleOf([
+      { type: 'math', value: 'E = mc^2' },
+      { type: 'paragraph', children: [text('So '), { type: 'inlineMath', value: 'x^2' }, text('.')] },
+    ]);
+    expect(article).toMatch(
+      /<div class="mdr-docs-math"[^>]*tabindex="0"><div class="mdr-docs-math-formula"><span class="katex-display">/,
+    );
+    expect(article).toContain('<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">');
+    expect(article).toMatch(/<span class="mdr-docs-math-inline"><span class="katex">/);
+    expect(article).not.toContain('<code class="mdr-docs-math">');
+  });
+
+  it("shows a numbered formula's number at its right, as a reference to it names", async () => {
+    const article = await articleOf([{ type: 'math', value: 'x', enumerator: '3', html_id: 'eq' }]);
+    expect(article).toContain('<span class="mdr-docs-math-number">(3)</span>');
+    expect(await articleOf([{ type: 'math', value: 'x' }])).not.toContain('mdr-docs-math-number');
+  });
+
+  it("links KaTeX's stylesheet from a page with maths alone", async () => {
+    const withMaths = await renderPage(SITE, pageOf([{ type: 'inlineMath', value: 'x' }]), SHELL);
+    expect(withMaths.html).toContain('<link rel="stylesheet" href="../../assets/katex/katex.css">');
+    const without = await renderPage(SITE, pageOf([text('Hi')]), SHELL);
+    expect(without.html).not.toContain('katex.css');
+  });
+
+  it('reports TeX it cannot read, for the build to fail on', async () => {
+    const { unrendered } = await renderPage(SITE, pageOf([{ type: 'math', value: '\\frac{' }]), SHELL);
+    expect(unrendered).toHaveLength(1);
+    expect(unrendered[0]).toMatch(/^math: KaTeX parse error/);
+    expect(unrenderedIn({ type: 'root', children: [{ type: 'math', value: 'x^2' }] })).toEqual([]);
+  });
+});
+
+describe('a video', () => {
+  it("is framed from its host's player, titled, at 16:9, loaded as the reader reaches it", async () => {
+    const article = await articleOf([
+      { type: 'iframe', src: 'https://www.youtube.com/watch?v=HwfXqIcS4vY', title: 'A quick introduction' },
+    ]);
+    expect(article).toContain('<div class="mdr-docs-embed"');
+    expect(article).toContain('src="https://www.youtube-nocookie.com/embed/HwfXqIcS4vY"');
+    expect(article).toContain('title="A quick introduction"');
+    expect(article).toContain('loading="lazy"');
+    expect(article).toContain('sandbox="allow-scripts allow-same-origin allow-popups"');
+  });
+
+  it("is called the page's word for a video, where it has no title", async () => {
+    const article = await articleOf([{ type: 'iframe', src: 'https://vimeo.com/76979871' }]);
+    expect(article).toContain('title="Video"');
+  });
+
+  it('frames no other site: nothing shown, and reported, for the build to fail on', async () => {
+    const page = pageOf([{ type: 'iframe', src: 'https://example.com/widget' }]);
+    const { html, unrendered } = await renderPage(SITE, page, SHELL);
+    expect(html).not.toContain('<iframe');
+    expect(unrendered).toEqual(['iframe https://example.com/widget: no video of YouTube or Vimeo']);
+  });
+});
+
+describe('citations', () => {
+  const REFERENCES = {
+    cite: {
+      order: ['knuth1984', 'lamport1994'],
+      data: {
+        knuth1984: { label: 'knuth1984', html: 'Knuth, D. E. (1984). <i>Literate Programming</i>.' },
+        lamport1994: { label: 'lamport1994', html: 'Lamport, L. (1994). <i>LaTeX</i>.' },
+      },
+    },
+  };
+  const cite = (id: string, words: string, kind = 'narrative'): MystNode => ({
+    type: 'cite',
+    identifier: id,
+    label: id,
+    kind,
+    children: [text(words)],
+  });
+
+  it('link to their references, a parenthetical group bracketed', async () => {
+    const page = {
+      ...pageOf([
+        {
+          type: 'paragraph',
+          children: [
+            cite('knuth1984', 'Knuth (1984)'),
+            text(' and '),
+            {
+              type: 'citeGroup',
+              kind: 'parenthetical',
+              children: [
+                cite('knuth1984', 'Knuth, 1984', 'parenthetical'),
+                cite('lamport1994', 'Lamport, 1994', 'parenthetical'),
+              ],
+            },
+          ],
+        },
+      ]),
+      references: REFERENCES,
+    };
+    const { html, unrendered } = await renderPage(SITE, page, SHELL);
+    expect(html).toContain('<a class="mdr-docs-cite" href="#cite-knuth1984">Knuth (1984)</a>');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('(Knuth, 1984; Lamport, 1994)');
+    expect(unrendered).toEqual([]);
+  });
+
+  it('list the references where a {bibliography} places them, and only there', async () => {
+    const page = { ...pageOf([cite('knuth1984', 'Knuth (1984)'), { type: 'bibliography' }]), references: REFERENCES };
+    const { html } = await renderPage(SITE, page, SHELL);
+    expect(html).toContain('<li id="cite-knuth1984">Knuth, D. E. (1984). <i>Literate Programming</i>.</li>');
+    expect(html.match(/<ol class="mdr-docs-references">/g)).toHaveLength(1);
+    expect(html).not.toContain('mdr-docs-references-end');
+  });
+
+  it('end a page that cites without a {bibliography}, under References; a page that cites nothing has none', async () => {
+    const page = { ...pageOf([cite('knuth1984', 'Knuth (1984)')]), references: REFERENCES };
+    const { html } = await renderPage(SITE, page, SHELL);
+    expect(html).toMatch(
+      /<section class="mdr-docs-references-end" aria-labelledby="mdr-docs-references">\s*<h2 id="mdr-docs-references">References<\/h2>/,
+    );
+    const plain = await renderPage(SITE, pageOf([text('Hi')]), SHELL);
+    expect(plain.html).not.toContain('References');
+  });
+});
+
+describe('tabs, cards and grids', () => {
+  const tab = (title: string, words: string, selected = false): MystNode => ({
+    type: 'tabItem',
+    title,
+    ...(selected && { selected: true }),
+    children: [{ type: 'paragraph', children: [text(words)] }],
+  });
+
+  it('render a tab set as tabs, the one marked selected first, every panel shown until the script runs', async () => {
+    const article = await articleOf([
+      { type: 'tabSet', children: [tab('pnpm', 'With pnpm.'), tab('npm', 'With npm.', true)] },
+    ]);
+    expect(article).toMatch(/<button[^>]*role="tab"[^>]*aria-selected="false"[^>]*>pnpm/);
+    expect(article).toMatch(/<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>npm/);
+    expect(article).toContain('data-mdr-tabs');
+    expect(article).not.toMatch(/role="tabpanel"[^>]*hidden/);
+    expect(article).toContain('With pnpm.');
+    expect(article).toContain('With npm.');
+  });
+
+  it('head each panel one under the heading the tab set is under, for a page read without the script', async () => {
+    const article = await articleOf([
+      { type: 'heading', depth: 2, children: [text('Installing')] },
+      { type: 'tabSet', children: [tab('pnpm', 'With pnpm.')] },
+    ]);
+    expect(article).toMatch(/<h3 class="panel-heading[^"]*">pnpm<\/h3>/);
+  });
+
+  it("render a grid with mystmd's columns, and its cards, linked within the set, with a header and a footer", async () => {
+    const article = await articleOf([
+      {
+        type: 'grid',
+        columns: [1, 2, 2, 3],
+        children: [
+          {
+            type: 'card',
+            url: '/reference',
+            children: [
+              { type: 'header', children: [{ type: 'paragraph', children: [text('Guide')] }] },
+              { type: 'cardTitle', children: [text('The reference')] },
+              { type: 'paragraph', children: [text('Look things up.')] },
+              { type: 'footer', children: [{ type: 'paragraph', children: [text('Updated')] }] },
+            ],
+          },
+          { type: 'grid-item', children: [{ type: 'paragraph', children: [text('A plain piece.')] }] },
+        ],
+      },
+    ]);
+    expect(article).toContain(
+      '--mdr-grid-columns-xs: 1; --mdr-grid-columns-sm: 2; --mdr-grid-columns-md: 2; --mdr-grid-columns-lg: 3;',
+    );
+    expect(article).toMatch(/<a class="link[^"]*" href="\.\.\/\.\.\/reference\/">The reference<\/a>/);
+    expect(article).toMatch(/class="header[^"]*"><p>Guide<\/p>/);
+    expect(article).toMatch(/class="footer[^"]*"><p>Updated<\/p>/);
+    expect(article).toContain('<div class="mdr-docs-grid-item"><p>A plain piece.</p></div>');
+  });
+
+  it('render a card with no link, title or header as what it holds', async () => {
+    const article = await articleOf([{ type: 'card', children: [{ type: 'paragraph', children: [text('Alone.')] }] }]);
+    expect(article).toMatch(/<div class="card[^"]*">\s*<div class="body[^"]*"><p>Alone.<\/p><\/div>\s*<\/div>/);
   });
 });

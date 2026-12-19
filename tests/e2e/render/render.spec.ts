@@ -10,6 +10,16 @@ import type { Page } from '@playwright/test';
 const AT = '/html';
 
 /**
+ * Answers the video player's requests with an empty page, so that no test reaches YouTube, nor axe its frame.
+ * @param page - The page
+ */
+async function stubPlayers(page: Page): Promise<void> {
+  await page.route('https://www.youtube-nocookie.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Player</title>' }),
+  );
+}
+
+/**
  * The page fails if the browser reports an error, as a page can look right and still throw.
  * @param page - The page
  * @returns The errors reported
@@ -157,6 +167,120 @@ test('code is highlighted, in colours for the light page and the dark', async ({
   expect(dark).not.toBe(light);
 });
 
+test("maths is rendered in KaTeX's own fonts, set apart with its number, or in its text", async ({ page }) => {
+  const errors = errorsOf(page);
+  await stubPlayers(page);
+  await page.goto(`${AT}/reference/media/`);
+  const formula = page.locator('.mdr-docs-math').first();
+  await expect(formula.locator('.katex-html')).toBeVisible();
+  await expect(formula.locator('.mdr-docs-math-number')).toHaveText('(1)');
+  await expect(page.locator('.mdr-docs-math-inline .katex').first()).toBeVisible();
+  // The fonts, fetched from the theme relative to the page, as the page is served one folder down.
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('16px KaTeX_Main'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a video is framed from its host's player, titled, its caption beneath it", async ({ page }) => {
+  await stubPlayers(page);
+  await page.goto(`${AT}/reference/media/`);
+  const video = page.locator('.mdr-docs-embed iframe');
+  await expect(video).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/HwfXqIcS4vY');
+  await expect(video).toHaveAttribute('title', 'A quick introduction to EMMA');
+  await expect(page.locator('figure figcaption').filter({ hasText: 'EMMA, introduced.' })).toBeVisible();
+  const box = await video.boundingBox();
+  expect(box && Math.round((box.width / box.height) * 9)).toBe(16);
+});
+
+test('a citation leads to its reference, formatted, its link kept', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/reference/sources/`);
+  await expect(page.locator('article').getByText('(Knuth, 1984; Lamport, 1994)')).toBeVisible();
+  await page.locator('article').getByRole('link', { name: 'Knuth (1984)' }).click();
+  await expect(page).toHaveURL(/\/reference\/sources\/#cite-knuth1984$/);
+  const reference = page.locator(':target');
+  await expect(reference).toContainText('Literate Programming');
+  await expect(reference.getByRole('link', { name: '10.1093/comjnl/27.2.97' })).toHaveAttribute(
+    'href',
+    'https://doi.org/10.1093/comjnl/27.2.97',
+  );
+  expect(errors).toEqual([]);
+});
+
+test('the index leads to each entry, where it is', async ({ page }) => {
+  await page.goto(`${AT}/reference/terms/`);
+  await page.locator('article').getByRole('link', { name: 'index entry' }).click();
+  await expect(page).toHaveURL(/\/reference\/glossary\/#index-[\w-]+$/);
+  await expect(page.locator(':target')).toHaveText('index entry');
+});
+
+test('a {toc} lists the pages, each linked', async ({ page }) => {
+  await page.goto(`${AT}/`);
+  await page.locator('article').getByRole('link', { name: 'Sources' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/sources\/$/);
+});
+
+test("styles mystmd's dropdowns alone: a <details> the site puts in the page, as the versions' picker, is its own", async ({
+  page,
+}) => {
+  await page.goto(`${AT}/guide/writing/`);
+  const dropdown = page.locator('article details.mdr-docs-details').first();
+  await expect(dropdown).toHaveCSS('border-top-style', 'solid');
+  // As docs.mondarth.com fills the versions' region: its picker is a <details> of its own, in the article.
+  const border = await page.locator('article').evaluate(article => {
+    const picker = document.createElement('details');
+    picker.innerHTML = '<summary>Version 1.0.0</summary>';
+    article.prepend(picker);
+    const style = getComputedStyle(picker);
+    return [
+      style.borderTopStyle,
+      style.paddingTop,
+      getComputedStyle(picker.querySelector('summary') as Element).fontWeight,
+    ];
+  });
+  expect(border).toEqual(['none', '0px', '400']);
+});
+
+test('a tab set shows one panel, the one marked selected first, chosen by click or by the keys', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/reference/layout/`);
+  const tabs = page.getByRole('tablist').getByRole('tab');
+  await expect(tabs).toHaveCount(3);
+  await expect(page.getByRole('tab', { name: 'npm', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveText(/npm install @mondarth\/ui/);
+  await page.getByRole('tab', { name: 'pnpm', exact: true }).click();
+  await expect(page.getByRole('tabpanel')).toHaveText(/pnpm add @mondarth\/ui/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('tab', { name: 'Yarn' })).toBeFocused();
+  await expect(page.getByRole('tabpanel')).toHaveText(/yarn add @mondarth\/ui/);
+  expect(errors).toEqual([]);
+});
+
+test.describe('a tab set, without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('shows every panel, each under its heading', async ({ page }) => {
+    await page.goto(`${AT}/reference/layout/`);
+    await expect(page.getByRole('tablist')).toBeHidden();
+    for (const name of ['pnpm', 'npm', 'Yarn']) {
+      await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByText('yarn add @mondarth/ui')).toBeVisible();
+  });
+});
+
+test("a grid sets its cards out by the article's room, and a card leads where it links", async ({ page }) => {
+  await page.goto(`${AT}/reference/layout/`);
+  const columns = () =>
+    page.locator('.mdr-docs-grid .grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  const room = await page.locator('.mdr-docs-grid').evaluate(grid => grid.clientWidth / 16);
+  expect(await columns()).toBe(room >= 64 ? 3 : room >= 36 ? 2 : 1);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await columns()).toBe(1);
+  await page.getByRole('link', { name: 'The glossary' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/glossary\/$/);
+});
+
 test('a diagram is drawn from its source', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/guide/code/`);
@@ -224,6 +348,7 @@ test('the page is dark where the reader prefers it', async ({ page }) => {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`has no accessibility violations axe can find, ${scheme}`, async ({ page }) => {
+    await stubPlayers(page);
     await page.emulateMedia({ colorScheme: scheme });
     for (const path of [
       '/',
@@ -231,6 +356,10 @@ for (const scheme of ['light', 'dark'] as const) {
       '/guide/code/',
       '/reference/glossary/',
       '/reference/images/',
+      '/reference/media/',
+      '/reference/sources/',
+      '/reference/terms/',
+      '/reference/layout/',
       '/search/?q=figure',
     ]) {
       await page.goto(`${AT}${path}`);

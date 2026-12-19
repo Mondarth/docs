@@ -1,9 +1,8 @@
 # The renderer
 
 `packages/myst-render` (`@mondarth/myst-render`) renders mystmd's site output as HTML pages in the Mondarth shell. It
-is the first part of moving the documentation from Sphinx to mystmd: docs.mondarth.com will render each set's upload
-with it, and a static site template will wrap it for `myst start` and `myst build --html`. Until those land, the sets
-still build with Sphinx and the theme ([](theme.md)).
+renders each set's upload on docs.mondarth.com ([](site.md)), and the site template wraps it for `myst start` and
+`myst build --html` ([](myst-theme.md)).
 
 ## What it renders
 
@@ -24,6 +23,26 @@ A page reads in full without JavaScript. Code is highlighted as it is rendered (
 a dark one, which the stylesheet chooses between. The theme's script (`assets/mondarth.js`) only adds to a page: the
 contents' toggle on a narrow screen, the search page's results, and the diagrams, drawn by mermaid, which a page with
 none never fetches.
+
+Maths is rendered as it is rendered too (KaTeX, `src/math.ts`): HTML, and MathML for screen readers, a numbered
+formula's number at its right. A page with maths links KaTeX's stylesheet and fonts (`assets/katex/`, its WOFF2 fonts
+alone); a page without never fetches them. TeX that KaTeX cannot read is reported, and fails the build.
+
+A video (`{iframe}`) is framed from its host's player alone, YouTube's from youtube-nocookie.com and Vimeo's without
+tracking, at 16:9, loaded as the reader reaches it, sandboxed (`src/embeds.ts`). Any other address is reported, and
+fails the build: a page frames no other site.
+
+Citations (`{cite}`, `@key`) link to their references, which a page lists where it places a `{bibliography}`, or else
+at its end under References, as mystmd formats them from the set's bibliography (`project.bibliography` in its
+`myst.yml`; `src/citations.ts`). A reference's HTML is rebuilt from what a reference holds: italics, bold, sub- and
+superscripts, and links to https addresses. A `{toc}` and a `{genindex}` are written by mystmd in their place, as
+lists of links, which render as any list does.
+
+Tab sets, cards and grids are `@mondarth/ui`'s Tabs, Card and Grid. A tab set shows one panel at a time once the theme's
+script has run (`enhanceTabs`, from `@mondarth/ui/tabs`); without it, every panel shows, each under its tab's label as
+a heading one under the heading the tab set is under (`src/layout.ts`), so that the page reads in full and its headings
+keep their order. A grid's columns are mystmd's, chosen by the room the grid has, not the window's (the design tokens'
+breakpoints); a card with a `:link:` leads there, through its title.
 
 Every link is relative, so a rendered set reads the same wherever it is served from. A page is a folder:
 `guide/writing.md` becomes `guide/writing/index.html`, linked as `guide/writing/`. mystmd keeps a set's folders only

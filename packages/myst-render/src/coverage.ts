@@ -67,8 +67,7 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   span: {
     status: 'handled',
     from: '`{span}`, and `{index}` entries',
-    as: '`<span>` with its id and class',
-    limits: 'Index entries are not gathered into an index.',
+    as: '`<span>` with its id and class: an index entry is where `{genindex}` links to',
   },
   div: { status: 'handled', from: '`{div}`', as: '`<div>` with its class' },
   include: {
@@ -210,29 +209,87 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   mystTarget: { status: 'handled', from: '`(label)=`', as: 'Nothing: mystmd has moved the label onto what it labels' },
   target: { status: 'handled', from: '`(label)=`', as: 'Nothing: mystmd has moved the label onto what it labels' },
 
-  // Not handled.
-  math: { status: 'unsupported', from: '`$$`, `{math}`', shows: 'Its TeX source, as code' },
-  inlineMath: { status: 'unsupported', from: '`$x$`, `{math}`', shows: 'Its TeX source, as code' },
-  tabSet: { status: 'unsupported', from: '`{tab-set}`', shows: 'Its tabs, one after another' },
-  tabItem: { status: 'unsupported', from: '`{tab-item}`', shows: "Its content, without the tab's title" },
-  card: {
-    status: 'unsupported',
-    from: '`{card}`, `{grid-item-card}`',
-    shows: 'Its header, title, content and footer, one after another, without a card around them',
+  // Maths, and video.
+  math: {
+    status: 'handled',
+    from: '`$$`, `{math}`',
+    as: 'A formula set apart, rendered as the page is (KaTeX): HTML in its stylesheet and fonts, and MathML for screen readers, its number at its right',
+    limits: 'TeX KaTeX cannot read fails the build.',
   },
-  cardTitle: { status: 'unsupported', from: "A card's title", shows: 'Its text' },
-  header: { status: 'unsupported', from: "A card's `:header:`", shows: 'Its text' },
-  footer: { status: 'unsupported', from: "A card's `:footer:`", shows: 'Its text' },
-  grid: { status: 'unsupported', from: '`{grid}`', shows: 'Its items, one after another' },
-  'grid-item': { status: 'unsupported', from: '`{grid-item}`', shows: 'Its content' },
-  iframe: { status: 'unsupported', from: '`{iframe}`', shows: 'Nothing' },
+  inlineMath: {
+    status: 'handled',
+    from: '`$x$`, `{math}`',
+    as: 'A formula in its text, rendered as a set-apart one is',
+  },
+  iframe: {
+    status: 'handled',
+    from: '`{iframe}`',
+    as: "A video of YouTube (from youtube-nocookie.com) or Vimeo (without tracking), framed at 16:9, loaded only as the reader reaches it, its caption the figure's",
+    limits:
+      'Any other address fails the build: a page frames no other site. Its height, alignment and placeholder image are ignored.',
+  },
+
+  // Citations, contents and the index.
   cite: {
-    status: 'unsupported',
+    status: 'handled',
     from: '`{cite}`, `@key`',
-    shows: 'Its text ("A (2020)"), not linked to a bibliography',
+    as: 'Its text, as mystmd gives it ("Knuth (1984)"), linked to its reference',
   },
-  citeGroup: { status: 'unsupported', from: 'Several citations together', shows: 'Their text, unlinked' },
-  bibliography: { status: 'unsupported', from: '`{bibliography}`', shows: 'Nothing' },
+  citeGroup: {
+    status: 'handled',
+    from: 'Several citations together, `[@a; @b]`',
+    as: 'Its citations, each linked, in brackets where they are parenthetical: (Knuth, 1984; Lamport, 1994)',
+  },
+  bibliography: {
+    status: 'handled',
+    from: '`{bibliography}`',
+    as: "The page's references, as mystmd formats them from the set's bibliography (`myst.yml`'s `project.bibliography`); a page that cites without one has them at its end, under References",
+    limits:
+      "A reference's formatting is mystmd's: its italics, bold and links to https addresses are kept, anything else is its text.",
+  },
+  toc: {
+    status: 'handled',
+    from: '`{toc}`',
+    as: "The contents, or the page's sections, as mystmd writes them in its place: a list of links",
+    limits: 'One mystmd cannot work out (no sections to list) is a warning of its own, and fails the build.',
+  },
+  genindex: {
+    status: 'handled',
+    from: '`{genindex}`',
+    as: "The set's index entries (`{index}`), as mystmd writes them in its place: a list of terms, by letter, each linked to where it is",
+  },
+
+  // Tabs, cards and grids, as @mondarth/ui's Tabs, Card and Grid.
+  tabSet: {
+    status: 'handled',
+    from: '`{tab-set}`',
+    as: "Tabs: one panel shown at a time, chosen from a row of tabs, by the keyboard too (the theme's script); without it, every panel, each under its tab's label as a heading one under the heading it is under",
+  },
+  tabItem: {
+    status: 'handled',
+    from: '`{tab-item}`',
+    as: 'A tab and its panel, the one marked `:selected:` shown first',
+    limits: "A tab's label is its title as text: formatting in it is not shown.",
+  },
+  card: {
+    status: 'handled',
+    from: '`{card}`, `{grid-item-card}`',
+    as: 'A Card: its header, title, content and footer on a surface; with a `:link:`, the whole card leads there, through its title',
+    limits:
+      'Its title is strong text, not a heading, and plain text: formatting in it is not shown. Its image and alignment options are ignored.',
+  },
+  cardTitle: { status: 'handled', from: "A card's title", as: "The Card's title" },
+  header: { status: 'handled', from: "A card's `:header:`", as: "The Card's header" },
+  footer: { status: 'handled', from: "A card's `:footer:`", as: "The Card's footer" },
+  grid: {
+    status: 'handled',
+    from: '`{grid}`',
+    as: "A Grid: its columns at four widths, as `{grid} 1 2 3 4` gives them, chosen by the room the grid has (the breakpoint tokens), its pieces as tall as each row's tallest",
+    limits: "Its gutter and class options are ignored: the gap is the design system's.",
+  },
+  'grid-item': { status: 'handled', from: '`{grid-item}`', as: 'A piece of the Grid, holding what it holds' },
+
+  // Not handled.
   inlineExpression: { status: 'unsupported', from: '`{eval}`', shows: 'Nothing: its value needs a kernel to work out' },
   outputs: { status: 'unsupported', from: "A `{code-cell}`'s outputs", shows: 'Nothing' },
   output: { status: 'unsupported', from: "A `{code-cell}`'s output", shows: 'Nothing' },
@@ -252,8 +309,6 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
     from: '`{solution}`',
     shows: 'Its title ("Solution to Exercise 1") and content, without a box',
   },
-  toc: { status: 'unsupported', from: '`{toc}`', shows: 'Nothing' },
-  genindex: { status: 'unsupported', from: '`{genindex}`', shows: 'Nothing' },
   raw: {
     status: 'unsupported',
     from: '`{raw}`, `{raw:latex}`, `{raw:typst}`',

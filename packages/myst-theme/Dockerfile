@@ -8,7 +8,7 @@
 # jupyter-book/mystmd#852), at the commit MYSTMD_COMMIT names; once mystmd releases them, it is mystmd's own release.
 
 # mystmd's command line: one JavaScript file, the same for every platform, so built on the builder's own.
-FROM --platform=$BUILDPLATFORM oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e AS mystmd
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS mystmd
 ARG MYSTMD_COMMIT=ff9a9e1a4ecd0efa4c885567e30b4d5c001ee7e5
 ADD https://github.com/Mondarth/mystmd.git#${MYSTMD_COMMIT} /mystmd
 WORKDIR /mystmd

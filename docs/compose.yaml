@@ -1,17 +1,18 @@
 # Documentation toolchain. Run from the repository root:
 #
 #   pnpm build:docs      build the HTML into docs/_build/html
-#   pnpm devserve:docs   live preview on http://localhost:8090
+#   pnpm devserve:docs   live preview on http://localhost:8090 (DOCS_PORT), reloading through 8091 (DOCS_RELOAD_PORT,
+#                        the same in the container, as each page names it)
 name: mondarth-docs-docs
 
 services:
   docs:
-    # The toolchain image, built from this repository's theme (packages/sphinx-theme), as a documentation project pins a
-    # release of it (ghcr.io/mondarth/sphinx).
+    # The mystmd toolchain image, built from this repository's template, renderer and plugins (packages/myst-theme), as
+    # a documentation set pins a release of it (ghcr.io/mondarth/myst): this documentation shows what they do now.
     build:
       context: ..
-      dockerfile: packages/sphinx-theme/Dockerfile
-    image: mondarth-sphinx
+      dockerfile: packages/myst-theme/Dockerfile
+    image: mondarth-myst
     # Build as the calling user so the output is not owned by root.
     user: '${DOCS_UID:-1000}:${DOCS_GID:-1000}'
     volumes:
@@ -19,5 +20,7 @@ services:
     environment:
       # The version the documentation describes; a release build sets it.
       DOCS_VERSION: ${DOCS_VERSION:-dev}
+      DOCS_RELOAD_PORT: ${DOCS_RELOAD_PORT:-8091}
     ports:
       - '${DOCS_PORT:-8090}:8000'
+      - '${DOCS_RELOAD_PORT:-8091}:${DOCS_RELOAD_PORT:-8091}'

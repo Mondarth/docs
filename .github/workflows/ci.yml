@@ -83,28 +83,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build-docs
-      # The theme's Python, tested in the toolchain image the documentation was just built with.
-      - name: Theme's Python tests
-        run: >-
-          docker run --rm -v ./packages/sphinx-theme/tests/python:/tests:ro -w /tests mondarth-sphinx
-          python -m unittest -v
       - uses: actions/upload-artifact@v7
         with:
           name: documentation
           path: docs/_build/html
           retention-days: 7
 
-  # The theme as a reader meets it: this documentation, as the Documentation job built it with the toolchain image, in
-  # each browser, side by side. In Playwright's own image, its browsers and what they need already there: installing
-  # them through apt can stall on a slow Ubuntu mirror for longer than a job's timeout. Its version is @playwright/test's
-  # (tests/config/playwright-image.test.ts).
+  # This documentation as a reader meets it: as the Documentation job built it, through the toolchain image made from
+  # this repository, as every set's build goes, served one folder down, in each browser, side by side. The renderer's
+  # tests (below) build its fixture without the image: these show the image's output works in a browser.
   e2e:
-    name: Theme in ${{ matrix.browser }}
+    name: Docs in ${{ matrix.browser }}
     needs: docs
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       # Firefox will not run as root.
       options: --user 1001
     strategy:
@@ -123,19 +117,21 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: playwright-report-${{ matrix.browser }}
-          path: tests/e2e/playwright-report
+          name: docs-report-${{ matrix.browser }}
+          path: tests/e2e/docs-report
           retention-days: 7
 
   # The renderer as a reader meets it: its fixture (packages/myst-render/tests/fixture), built by mystmd with
-  # Mondarth's plugins and rendered with the renderer, both just built, served one folder down, in each browser, side by side, in Playwright's own image as
-  # the theme's are.
+  # Mondarth's plugins and rendered with the renderer, both just built, served one folder down, in each browser, side by
+  # side. In Playwright's own image, its browsers and what they need already there: installing them through apt can
+  # stall on a slow Ubuntu mirror for longer than a job's timeout. Its version is @playwright/test's
+  # (tests/config/playwright-image.test.ts).
   render-e2e:
     name: Renderer in ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       # Firefox will not run as root.
       options: --user 1001
     strategy:

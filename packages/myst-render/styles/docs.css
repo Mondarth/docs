@@ -168,6 +168,7 @@ pre {
 }
 
 pre:focus-visible,
+.mdr-docs-math:focus-visible,
 .mdr-docs-table:focus-visible {
   outline: var(--mdr-border-width-focus) solid var(--mdr-color-focus);
   outline-offset: 2px;
@@ -190,6 +191,72 @@ pre:focus-visible,
 [data-theme='dark'] .mdr-docs-code .shiki,
 [data-theme='dark'] .mdr-docs-code .shiki span {
   color: var(--shiki-dark);
+}
+
+/* Maths (KaTeX): a formula set apart, centred, scrolling sideways in its own box where it is wider than the page; its
+   colour the text's, light or dark. */
+.mdr-docs-math {
+  display: flex;
+  align-items: center;
+  gap: var(--mdr-space-3);
+  margin-block: var(--mdr-space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.mdr-docs-math-formula {
+  flex: 1;
+  text-align: center;
+}
+
+/* Its number, as mystmd gives it, at its right, which a reference to its label names. */
+.mdr-docs-math-number {
+  flex: none;
+  color: var(--mdr-color-text-muted);
+}
+
+.mdr-docs-math .katex-display {
+  margin: 0;
+}
+
+.mdr-docs-math .katex,
+.mdr-docs-math-inline .katex {
+  color: inherit;
+}
+
+/* An embedded video: as wide as the text, or its own width where narrower, at 16:9. */
+.mdr-docs-embed {
+  width: 100%;
+  margin-block: var(--mdr-space-4);
+  aspect-ratio: 16 / 9;
+}
+
+.mdr-docs-embed iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-subtle);
+}
+
+/* References: a list in the body's small size, each entry's later lines indented beneath its first, as a
+   bibliography sets them out; the one a citation was followed to, marked. */
+.mdr-docs-references {
+  padding-inline-start: 0;
+  font-size: var(--mdr-font-size-small);
+  list-style: none;
+}
+
+.mdr-docs-references li {
+  margin-block: var(--mdr-space-2);
+  padding-inline-start: var(--mdr-space-6);
+  text-indent: calc(-1 * var(--mdr-space-6));
+}
+
+.mdr-docs-references li:target {
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-subtle);
 }
 
 /* Tables, as @mondarth/ui's Table sets them out, scrolling sideways in their own box. */
@@ -344,14 +411,16 @@ kbd {
   font-variant: small-caps;
 }
 
-details {
+/* mystmd's dropdowns (`{dropdown}`, `<details>`), by their class alone: a <details> docs.mondarth.com puts in the page,
+   as the versions' picker, is styled by its own component. */
+.mdr-docs-details {
   margin-block: var(--mdr-space-4);
   padding: var(--mdr-space-3) var(--mdr-space-4);
   border: var(--mdr-border-width-thin) solid var(--mdr-color-border);
   border-radius: var(--mdr-radius-small);
 }
 
-summary {
+.mdr-docs-details > summary {
   font-weight: var(--mdr-font-weight-strong);
   cursor: pointer;
 }

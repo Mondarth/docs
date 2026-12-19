@@ -3,6 +3,9 @@
 version: 1
 project:
   title: Fixture docs
+  # The references the sources page cites (references.bib).
+  bibliography:
+    - references.bib
   # Mondarth's plugins, built (pnpm --filter @mondarth/myst-plugins build).
   plugins:
     - ../../../myst-plugins/dist/mondarth.mjs
@@ -16,6 +19,10 @@ project:
       children:
         - file: reference/glossary.md
         - file: reference/images.md
+        - file: reference/media.md
+        - file: reference/sources.md
+        - file: reference/terms.md
+        - file: reference/layout.md
         # A page that has moved, as migrate lists an orphan Sphinx built: rendered, out of the contents.
         - file: reference/moved.md
           hidden: true
