@@ -1,3 +1,14 @@
+## [@mondarth/docs-site-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.2.0...@mondarth/docs-site-v0.3.0) (2026-12-19)
+
+### Features
+
+* **myst-render:** render the pages a set's contents hide ([5624aed](https://github.com/Mondarth/docs/commit/5624aed61064a8d806370a82922e5472ac33ec04))
+
+### Build System
+
+* **deps-dev:** Bump @mondarth/accounts-contract from 1.1.0 to 1.2.0 ([e479529](https://github.com/Mondarth/docs/commit/e4795299c3c66d31f9e2e75628d5c5bafebc2e35))
+* **deps-dev:** Bump vite ([df9bf8e](https://github.com/Mondarth/docs/commit/df9bf8e962f6ab84dfb097f7eea0b876ba2dfeed))
+
 ## [@mondarth/docs-site-v0.2.0](https://github.com/Mondarth/docs/compare/@mondarth/docs-site-v0.1.1...@mondarth/docs-site-v0.2.0) (2026-12-19)
 
 ### Features
