@@ -7,7 +7,7 @@
 
 # The build runs on the builder's own platform: what it makes is JavaScript, the same for every platform, so an arm64
 # image's build is not emulated, which is slow and can stall.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:25-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -29,7 +29,7 @@ RUN cd apps/site && pnpm exec svelte-kit sync && pnpm i18n:compile \
 # The runtime's package.json, written here so that the image's own stage runs nothing, and needs no emulation.
 RUN echo '{ "type": "module" }' > /repo/runtime-package.json
 
-FROM node:24-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production \
     PORT=3000 \
     MIGRATIONS_DIR=/app/drizzle \
