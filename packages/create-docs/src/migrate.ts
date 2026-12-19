@@ -23,8 +23,9 @@ import { type TocEntry, mystYml } from './templates.js';
  *
  * A git repository keeps what was there: `git diff` shows what changed.
  *
- * The pages are read one at a time, twice: once for what the migration needs of every page (scan), kept and the page
- * not; once to rewrite each. What it holds at once is the largest page and that, not the set, however large.
+ * The pages are read one at a time, and each rewritten as it is read; a page another links to by anchor, read before
+ * that link was, is read once more, for its heading's label. What it holds at once is the largest page, the contents'
+ * toctrees, and the anchors links name: not the set, however large.
  */
 
 /** What migrating a set came to: what it did, and what is left to look at. */
@@ -91,51 +92,15 @@ type Pages = ReadonlySet<string>;
  */
 async function pagesOf(root: string, dir = ''): Promise<Set<string>> {
   const pages = new Set<string>();
-  for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
+  // In order, so that every run reads them in the same order, and reads again the same ones.
+  const entries = (await readdir(join(root, dir), { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1));
+  for (const entry of entries) {
     if (LEFT_OUT.has(entry.name) || entry.name.startsWith('.')) continue;
     const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
     if (entry.isDirectory()) for (const page of await pagesOf(root, path)) pages.add(page);
     else if (entry.name.endsWith('.md')) pages.add(path);
   }
   return pages;
-}
-
-/** What the migration needs to know of every page before it rewrites any: little, so a large set fits in memory. */
-interface Scan {
-  /** Each page's toctrees, for a page with any. */
-  readonly toctrees: ReadonlyMap<string, Block[]>;
-  /** The pages that say they are orphans. */
-  readonly orphans: ReadonlySet<string>;
-  /** The anchors links name, by the page they are on. */
-  readonly anchored: ReadonlyMap<string, ReadonlySet<string>>;
-}
-
-/**
- * Reads each page in turn for what the migration needs of it, keeping that and not the page.
- * @param root - The set's folder
- * @param pages - Its pages
- * @returns What it needs
- */
-async function scan(root: string, pages: Pages): Promise<Scan> {
-  const toctrees = new Map<string, Block[]>();
-  const orphans = new Set<string>();
-  const anchored = new Map<string, Set<string>>();
-  for (const page of pages) {
-    const lines = (await readFile(join(root, page), 'utf8')).split('\n');
-    const blocks = blocksOf(lines, 'toctree');
-    if (blocks.length > 0) toctrees.set(page, blocks);
-    if (lines.slice(0, 20).some(line => /^orphan:\s*true\s*$/.test(line))) orphans.add(page);
-    for (const line of lines) {
-      for (const [, target = '', anchor = ''] of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
-        if (/^[a-z]+:/.test(target)) continue;
-        const on = target === '' ? page : pageNamed(page, target, pages, root);
-        if (on === undefined) continue;
-        if (!anchored.has(on)) anchored.set(on, new Set());
-        anchored.get(on)?.add(decodeURIComponent(anchor));
-      }
-    }
-  }
-  return { toctrees, orphans, anchored };
 }
 
 /**
@@ -269,6 +234,41 @@ function headingText(heading: string): string {
 }
 
 /**
+ * Labels the headings of a page that links name by anchor, as Sphinx made them (`(anchor)=`): a repeated heading's
+ * anchor numbered from its second (`installing-1`), and, where a linked heading's text repeats in the page, each of its
+ * namesakes too, so that none is left an anchor of mystmd's own to clash with the labels.
+ * @param lines - The page's lines, labelled in place
+ * @param anchors - The anchors links name on the page
+ * @returns How many headings were labelled, and every label the page then has
+ */
+function labelHeadings(lines: string[], anchors: ReadonlySet<string>): { labels: number; labelled: Set<string> } {
+  const labelled = new Set(
+    lines.map(line => /^\(([^)]+)\)=\s*$/.exec(line)?.[1]).filter((label): label is string => label !== undefined),
+  );
+  if (anchors.size === 0) return { labels: 0, labelled };
+  const headings: { at: number; base: string; anchor: string }[] = [];
+  const counts = new Map<string, number>();
+  lines.forEach((line, at) => {
+    const heading = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
+    if (heading === null) return;
+    const base = sphinxAnchor(headingText(heading[1] ?? ''));
+    const seen = counts.get(base) ?? 0;
+    counts.set(base, seen + 1);
+    headings.push({ at, base, anchor: seen === 0 ? base : `${base}-${String(seen)}` });
+  });
+  const linked = new Set(headings.filter(({ anchor }) => anchors.has(anchor)).map(({ base }) => base));
+  let labels = 0;
+  for (const { at, base, anchor } of [...headings].reverse()) {
+    const named = anchors.has(anchor) || ((counts.get(base) ?? 0) > 1 && linked.has(base));
+    if (!named || labelled.has(anchor)) continue;
+    lines.splice(at, 0, `(${anchor})=`);
+    labelled.add(anchor);
+    labels++;
+  }
+  return { labels, labelled };
+}
+
+/**
  * Rewrites a Sphinx glossary's content as MyST's: each entry's terms, the first with the definition, any others its
  * synonyms, defined as pointing to it.
  * @param body - The glossary's content
@@ -347,52 +347,33 @@ export async function migrate(root: string): Promise<Migration> {
   const manifest = parseManifest(await readFile(manifestPath, 'utf8'), manifestPath);
   const pages = await pagesOf(root);
   if (!pages.has('index.md')) throw new CreateDocsError(`${root} has no index.md, its first page`);
-  const { toctrees, orphans, anchored } = await scan(root, pages);
-
-  // The contents, from the toctrees.
-  const seen = new Set(['index.md']);
-  const toc: TocEntry[] = [{ file: 'index.md' }, ...contentsUnder('index.md', toctrees, pages, root, seen, notes)];
-  const outside = [...pages].filter(page => !seen.has(page));
-  for (const page of outside) {
-    const orphan = orphans.has(page);
-    notes.push(
-      `${page} is in no toctree${orphan ? ' (an orphan)' : ''}: add it to myst.yml's contents, or leave it out`,
-    );
-  }
-  await writeFile(join(root, 'myst.yml'), mystYml(manifest, toc));
-  done.push(`myst.yml: the contents of ${String(seen.size)} pages, from the toctrees`);
-
-  // Substitutions, from conf.py into the manifest; then conf.py goes.
-  const conf = await readFile(join(root, 'conf.py'), 'utf8');
-  const substitutions = substitutionsOfConf(conf);
-  if (substitutions !== undefined) {
-    if (!substitutions.complete) notes.push('conf.py: some of myst_substitutions could not be read: add them by hand');
-    if (Object.keys(substitutions.values).length > 0) {
-      await writeFile(
-        manifestPath,
-        manifestText({ ...manifest, substitutions: { ...manifest.substitutions, ...substitutions.values } }),
-      );
-      done.push(`${MANIFEST}: substitutions ${Object.keys(substitutions.values).join(', ')}, from conf.py`);
-    }
-  }
-  const unread = conf.split('\n').filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
-  if (unread.length > 0) {
-    notes.push(`conf.py set what mystmd does not take, and is gone: ${unread.map(line => line.trim()).join(' | ')}`);
-  }
-  await rm(join(root, 'conf.py'));
-  done.push('conf.py: removed, mystmd reading myst.yml and the manifest instead');
-  for (const folder of ['_templates', '_static']) {
-    if (existsSync(join(root, folder))) {
-      notes.push(`${folder}/ is Sphinx's: remove it, unless a page shows what it holds (an image, say)`);
-    }
-  }
-
-  // Each page, rewritten, one at a time.
+  // Each page, read once and rewritten as it is read: what is the page's own (its toctrees, kept for the contents and
+  // removed; its {doc} roles, glossaries, redirect, frontmatter, diagrams), and labels on the headings that links name,
+  // its own links and those of the pages read before it. A page a later page's link names, read before that link was,
+  // is left to label afterwards: the only page read again.
+  const toctreesOf = new Map<string, Block[]>();
+  const orphans = new Set<string>();
+  const anchored = new Map<string, Set<string>>();
+  const labelledOf = new Map<string, Set<string>>();
+  const revisit = new Set<string>();
   for (const page of pages) {
     const changes: string[] = [];
     let lines = (await readFile(join(root, page), 'utf8')).split('\n');
+    if (lines.slice(0, 20).some(line => /^orphan:\s*true\s*$/.test(line))) orphans.add(page);
+    for (const line of lines) {
+      for (const [, target = '', anchor = ''] of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
+        if (/^[a-z]+:/.test(target)) continue;
+        const on = target === '' ? page : pageNamed(page, target, pages, root);
+        if (on === undefined) continue;
+        const name = decodeURIComponent(anchor);
+        if (!anchored.has(on)) anchored.set(on, new Set());
+        anchored.get(on)?.add(name);
+        if (on !== page && labelledOf.has(on) && labelledOf.get(on)?.has(name) !== true) revisit.add(on);
+      }
+    }
 
     const toctrees = blocksOf(lines, 'toctree');
+    if (toctrees.length > 0) toctreesOf.set(page, toctrees);
     for (const block of [...toctrees].reverse()) {
       const after = (lines[block.end + 1] ?? '').trim() === '' ? 1 : 0;
       lines.splice(block.start, block.end - block.start + 1 + after);
@@ -465,40 +446,67 @@ export async function migrate(root: string): Promise<Migration> {
       }
     }
 
-    const anchors = anchored.get(page);
-    if (anchors !== undefined) {
-      const labelled = new Set(lines.map(line => /^\(([^)]+)\)=\s*$/.exec(line)?.[1]).filter(Boolean));
-      // Each heading's anchor, as Sphinx made it: a repeated one numbered from its second (`installing-1`).
-      const headings: { at: number; base: string; anchor: string }[] = [];
-      const counts = new Map<string, number>();
-      lines.forEach((line, at) => {
-        const heading = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
-        if (heading === null) return;
-        const base = sphinxAnchor(headingText(heading[1] ?? ''));
-        const seen = counts.get(base) ?? 0;
-        counts.set(base, seen + 1);
-        headings.push({ at, base, anchor: seen === 0 ? base : `${base}-${String(seen)}` });
-      });
-      // A heading a link names is labelled; and where its text repeats in the page, so is each of its namesakes,
-      // so that none is left an anchor of mystmd's own to clash with the labels.
-      const linked = new Set(headings.filter(({ anchor }) => anchors.has(anchor)).map(({ base }) => base));
-      let labels = 0;
-      for (const { at, base, anchor } of [...headings].reverse()) {
-        const named = anchors.has(anchor) || ((counts.get(base) ?? 0) > 1 && linked.has(base));
-        if (!named || labelled.has(anchor)) continue;
-        lines.splice(at, 0, `(${anchor})=`);
-        labelled.add(anchor);
-        labels++;
-      }
-      if (labels > 0) changes.push(`${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links to them`);
-      for (const anchor of anchors) {
-        if (!labelled.has(anchor)) notes.push(`${page}: a link names #${anchor}, which no heading or label of it has`);
-      }
-    }
+    const { labels, labelled } = labelHeadings(lines, anchored.get(page) ?? new Set());
+    labelledOf.set(page, labelled);
+    if (labels > 0) changes.push(`${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links to them`);
 
     if (changes.length === 0) continue;
     await writeFile(join(root, page), lines.join('\n'));
     done.push(`${page}: ${changes.join('; ')}`);
   }
+
+  // The pages read before a link to them: labelled now, each read once more.
+  for (const page of revisit) {
+    const lines = (await readFile(join(root, page), 'utf8')).split('\n');
+    const { labels, labelled } = labelHeadings(lines, anchored.get(page) ?? new Set());
+    labelledOf.set(page, labelled);
+    if (labels === 0) continue;
+    await writeFile(join(root, page), lines.join('\n'));
+    done.push(`${page}: ${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links from pages after it`);
+  }
+  for (const [page, anchors] of anchored) {
+    for (const anchor of anchors) {
+      if (labelledOf.get(page)?.has(anchor) !== true) {
+        notes.push(`${page}: a link names #${anchor}, which no heading or label of it has`);
+      }
+    }
+  }
+
+  // The contents, from the toctrees.
+  const seen = new Set(['index.md']);
+  const toc: TocEntry[] = [{ file: 'index.md' }, ...contentsUnder('index.md', toctreesOf, pages, root, seen, notes)];
+  for (const page of [...pages].filter(each => !seen.has(each))) {
+    notes.push(
+      `${page} is in no toctree${orphans.has(page) ? ' (an orphan)' : ''}: add it to myst.yml's contents, or leave it out`,
+    );
+  }
+  await writeFile(join(root, 'myst.yml'), mystYml(manifest, toc));
+  done.unshift(`myst.yml: the contents of ${String(seen.size)} pages, from the toctrees`);
+
+  // Substitutions, from conf.py into the manifest; then conf.py goes.
+  const conf = await readFile(join(root, 'conf.py'), 'utf8');
+  const substitutions = substitutionsOfConf(conf);
+  if (substitutions !== undefined) {
+    if (!substitutions.complete) notes.push('conf.py: some of myst_substitutions could not be read: add them by hand');
+    if (Object.keys(substitutions.values).length > 0) {
+      await writeFile(
+        manifestPath,
+        manifestText({ ...manifest, substitutions: { ...manifest.substitutions, ...substitutions.values } }),
+      );
+      done.push(`${MANIFEST}: substitutions ${Object.keys(substitutions.values).join(', ')}, from conf.py`);
+    }
+  }
+  const unread = conf.split('\n').filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
+  if (unread.length > 0) {
+    notes.push(`conf.py set what mystmd does not take, and is gone: ${unread.map(line => line.trim()).join(' | ')}`);
+  }
+  await rm(join(root, 'conf.py'));
+  done.push('conf.py: removed, mystmd reading myst.yml and the manifest instead');
+  for (const folder of ['_templates', '_static']) {
+    if (existsSync(join(root, folder))) {
+      notes.push(`${folder}/ is Sphinx's: remove it, unless a page shows what it holds (an image, say)`);
+    }
+  }
+
   return { done, notes };
 }

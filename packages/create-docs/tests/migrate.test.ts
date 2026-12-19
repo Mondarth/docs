@@ -209,6 +209,24 @@ describe('migrate', () => {
     );
   });
 
+  it('labels a heading a later page links to as it reads it, and one an earlier page linked to by reading it again', async () => {
+    const root = await repository({
+      'docs/mondarth-docs.json': MANIFEST,
+      'docs/conf.py': CONF,
+      'docs/index.md': '# Home\n\n```{toctree}\na\nb\n```\n',
+      // Read before b: its link to b is known when b is read.
+      'docs/a.md': '# A\n\nSee [B, there](b.md#over-there).\n\n## Here\n',
+      // Read after a: its link to a names a page already written, read again for its label.
+      'docs/b.md': '# B\n\nSee [A, here](a.md#here).\n\n## Over there\n',
+    });
+    const { done, notes } = await migrate(join(root, 'docs'));
+    expect(await read(root, 'docs/b.md')).toContain('(over-there)=\n## Over there');
+    expect(await read(root, 'docs/a.md')).toContain('(here)=\n## Here');
+    expect(done).toContain('b.md: 1 heading labelled, for links to them');
+    expect(done).toContain('a.md: 1 heading labelled, for links from pages after it');
+    expect(notes.filter(note => note.includes('which no heading'))).toEqual([]);
+  });
+
   it('notes a page in no toctree', async () => {
     const root = await repository({ ...SPHINX, 'docs/stray.md': '# Stray\n' });
     const { notes } = await migrate(join(root, 'docs'));
