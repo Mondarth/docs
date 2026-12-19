@@ -113,6 +113,8 @@ export interface TocEntry {
   file?: string;
   title?: string;
   url?: string;
+  /** Built, and reached by links, but left out of the contents: a page that has moved, say. */
+  hidden?: boolean;
   children?: TocEntry[];
 }
 
@@ -128,6 +130,7 @@ export function tocYaml(entries: readonly TocEntry[], indent = '    '): string[]
       ...(entry.file === undefined ? [] : [`file: ${yamlString(entry.file)}`]),
       ...(entry.url === undefined ? [] : [`url: ${yamlString(entry.url)}`]),
       ...(entry.title === undefined ? [] : [`title: ${yamlString(entry.title)}`]),
+      ...(entry.hidden === true ? ['hidden: true'] : []),
     ];
     const [first = '', ...rest] = fields;
     return [

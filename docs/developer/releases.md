@@ -1,8 +1,21 @@
 # Releases
 
 Each package is released on its own by [semantic-release](https://semantic-release.gitbook.io), from the commits
-that change it (`semantic-release-monorepo`), when `dev` is merged into `main`: `feat` releases a minor version, `fix`
-a patch, a breaking change a major one, and its tag is `<package name>-v<version>` (`release.base.js`).
+that change it, when `dev` is merged into `main`: `feat` releases a minor version, `fix` a patch, a breaking change a
+major one, and its tag is `<package name>-v<version>` (`release.base.js`).
+
+A package that builds from another is released by the other's commits too: the folders its release names in `alsoFrom`
+(`release-monorepo.js`, semantic-release-monorepo's filter widened to them). The site (`apps/site`) and the mystmd
+template (`packages/myst-theme`) name the renderer, which their images hold, and the template the plugins too: a change
+to the renderer alone releases both, and both images are built with it.
+
+`release-monorepo.js` is the repository's own, so no update reaches it, and CI makes no release: after any semantic-release
+major bump, run a release's dry run, which says each package's next version and its notes, without releasing:
+
+```shell
+cd packages/myst-theme
+GITHUB_TOKEN=$(gh auth token) pnpm exec semantic-release --dry-run --no-ci --branches <branch>   # the bump's branch, pushed
+```
 
 The theme, `@mondarth/sphinx-theme`, is not published to a registry. Its release sets its version in `package.json`
 and `pyproject.toml`, writes its changelog, and the release workflow (`.github/workflows/release.yml`) then:
@@ -36,7 +49,7 @@ The release App
   rulesets that protect `main` and `dev`.
 
 The first tag
-: semantic-release-monorepo releases a package with no tag as `1.0.0`. So each package starts from a `v0.0.0` tag
+: semantic-release releases a package with no tag as `1.0.0`. So each package starts from a `v0.0.0` tag
   on `main`, made by hand:
 
   ```shell

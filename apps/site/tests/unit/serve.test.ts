@@ -58,6 +58,7 @@ function accountsWith(answer: 'ada' | 'down'): Accounts {
     entitlement: fail,
     used: fail,
     signOut: fail,
+    missingUsers: fail,
   };
 }
 

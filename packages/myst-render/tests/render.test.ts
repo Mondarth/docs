@@ -26,6 +26,7 @@ const SITE = siteOf({
         { slug: 'guide.writing', title: 'Writing', level: 2 },
         { slug: 'reference', title: 'Reference', level: 1 },
       ],
+      hiddenPages: [{ slug: 'old', title: 'Old page', level: 1 }],
     },
   ],
 });
@@ -408,6 +409,14 @@ describe('a page that has moved', () => {
     );
     expect(html).toContain('<meta http-equiv="refresh" content="0; url=https://docs.mondarth.com/x/">');
     expect(html).toContain('<a href="https://docs.mondarth.com/x/">https://docs.mondarth.com/x/</a>');
+  });
+
+  it('is rendered when hidden, out of the contents and with no pages before or after it', async () => {
+    const { html } = await renderPage(SITE, pageOf([{ type: 'mdrRedirect', url: '/reference' }], 'old', 'Old'), SHELL);
+    expect(html).toContain('<meta http-equiv="refresh" content="0; url=../reference/">');
+    expect(html).not.toContain('mdr-docs-pager');
+    const { html: other } = await renderPage(SITE, pageOf([text('Hi')]), SHELL);
+    expect(other).not.toContain('Old page');
   });
 
   it('is no redirect to anywhere else', async () => {

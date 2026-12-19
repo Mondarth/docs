@@ -58,6 +58,8 @@ export interface MystConfig {
     /** The slug of the project's first page. */
     readonly index: string;
     readonly pages: readonly MystContentsEntry[];
+    /** The pages its contents list as hidden: built, but left out of the contents. */
+    readonly hiddenPages?: readonly MystContentsEntry[];
   }[];
 }
 

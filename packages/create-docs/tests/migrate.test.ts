@@ -231,6 +231,27 @@ describe('migrate', () => {
     expect(notes).toContain("stray.md is in no toctree: add it to myst.yml's contents, or leave it out");
   });
 
+  it('notes what conf.py set that mystmd does not take, but not its docstring, over lines or not', async () => {
+    const docstring = '"""Sphinx configuration: its manifest, and the\ntheme\'s settings, beside the Storybooks."""\n';
+    const root = await repository({ ...SPHINX, 'docs/conf.py': `${docstring}${CONF}html_logo = "logo.png"\n` });
+    const { notes } = await migrate(join(root, 'docs'));
+    expect(notes.filter(note => note.startsWith('conf.py set'))).toEqual([
+      'conf.py set what mystmd does not take, and is gone: html_theme = \'furo\' | html_logo = "logo.png"',
+    ]);
+  });
+
+  it('lists an orphan no toctree lists as hidden, as mystmd builds only the pages its contents list', async () => {
+    const old =
+      '---\norphan: true\n---\n\n# Moved\n\n```{raw} html\n<meta http-equiv="refresh" content="0; url=glossary.html">\n```\n';
+    const root = await repository({ ...SPHINX, 'docs/user/old.md': old });
+    const { done, notes } = await migrate(join(root, 'docs'));
+    const config = await read(root, 'docs/myst.yml');
+    expect(config).toContain(['    - file: "user/old.md"', '      hidden: true', 'site:'].join('\n'));
+    expect(done[0]).toMatch(/, and 1 orphan, hidden$/);
+    expect(notes.filter(note => note.includes('old.md'))).toEqual([]);
+    expect(await read(root, 'docs/user/old.md')).not.toContain('orphan');
+  });
+
   it('refuses a set that is no Sphinx set, or is mystmd’s already', async () => {
     const root = await repository({ 'docs/mondarth-docs.json': MANIFEST, 'docs/index.md': '# x\n' });
     await expect(migrate(join(root, 'docs'))).rejects.toThrow(/no conf.py/);

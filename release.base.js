@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /**
  * Sets the release version in the package's package.json. This replaces @semantic-release/npm,
  * which runs `npm version`: the workspace requires pnpm through devEngines, so npm refuses to run
@@ -41,14 +43,17 @@ export const NOTE_TYPES = [
  * @property {{ path: string, label: string }[]} [githubAssets] Files attached to the GitHub release
  * @property {string[]} [assets] Files beyond its changelog and package.json that the release commits, as a version it
  *   sets elsewhere
+ * @property {string[]} [alsoFrom] Folders of the repository, beyond its own, whose changes release it too: what it
+ *   builds from, as the site and the toolchain image bundle the renderer
  */
 
 /**
  * The semantic-release configuration of one workspace package. Each package's release.config.js
  * calls this, and semantic-release runs in the package's directory (`pnpm release`).
  *
- * semantic-release-monorepo counts only the commits that change files in the package, and tags
- * each release `<package name>-v<version>`. Releases are cut from `main` only; day-to-day work
+ * release-monorepo.js, semantic-release-monorepo with `alsoFrom`, counts the commits that change
+ * files in the package, or in the folders it names in `alsoFrom`, and tags each release
+ * `<package name>-v<version>`. Releases are cut from `main` only; day-to-day work
  * lands on `dev`. Version numbers follow strict SemVer derived from Conventional Commits:
  * `fix` -> patch, `feat` -> minor, `BREAKING CHANGE:` / `!` -> major. A runtime dependency bump,
  * `build(deps)`, is a patch too (see {@link RELEASE_RULES}).
@@ -59,9 +64,11 @@ export const NOTE_TYPES = [
  * @param {PackageRelease} release
  * @returns {import('semantic-release').GlobalConfig}
  */
-export function packageRelease({ prepare = [], publishCmd, output, githubAssets = [], assets = [] }) {
+export function packageRelease({ prepare = [], publishCmd, output, githubAssets = [], assets = [], alsoFrom = [] }) {
   return {
-    extends: 'semantic-release-monorepo',
+    // By its path: semantic-release resolves it from the package's directory.
+    extends: fileURLToPath(new URL('release-monorepo.js', import.meta.url)),
+    releaseAlsoFrom: alsoFrom,
     branches: ['main'],
     plugins: [
       ['@semantic-release/commit-analyzer', { preset: 'conventionalcommits', releaseRules: RELEASE_RULES }],

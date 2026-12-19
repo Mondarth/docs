@@ -17,7 +17,8 @@ import { type TocEntry, mystYml } from './templates.js';
  * - A page that redirects (raw HTML's `<meta http-equiv="refresh">`): Mondarth's `{redirect}`.
  * - A link to a heading by its anchor: an explicit label on the heading, `(anchor)=`, so that the link holds whatever
  *   anchor mystmd gives the heading, and mystmd does not warn of an implicit reference.
- * - `orphan` in a page's frontmatter, which mystmd does not take: removed.
+ * - `orphan` in a page's frontmatter, which mystmd does not take: removed, the page listed in the contents as hidden,
+ *   as mystmd builds only the pages its contents list (a page that has moved is an orphan, mostly).
  * - sphinxcontrib-mermaid's options (`:align:`, `:caption:`), which mystmd's `{mermaid}` does not take: dropped, a
  *   caption written as a figure around the diagram.
  *
@@ -503,13 +504,30 @@ export function substitutionsOfConf(conf: string): { values: Record<string, stri
 const CONF_UNDERSTOOD = [
   /^\s*$/,
   /^\s*#/,
-  /^\s*"""/,
   /^\s*from mondarth_sphinx_theme import configure/,
   /^\s*configure\(globals\(\)\)/,
   /^\s*myst_substitutions\s*=/,
   /^\s*['"][\w-]+['"]\s*:/,
   /^\s*\}/,
 ];
+
+/**
+ * Python's source without its triple-quoted strings (a module's docstring, over lines or not), which set nothing.
+ * @param source - The source
+ * @returns It, each such string removed
+ */
+function withoutDocstrings(source: string): string {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const start = source.indexOf('"""', at);
+    if (start < 0) return out + source.slice(at);
+    const end = source.indexOf('"""', start + 3);
+    out += source.slice(at, start);
+    if (end < 0) return out;
+    at = end + 3;
+  }
+}
 
 /**
  * Moves the Sphinx set in a folder to mystmd, in place.
@@ -650,13 +668,21 @@ export async function migrate(root: string): Promise<Migration> {
   // The contents, from the toctrees.
   const seen = new Set(['index.md']);
   const toc: TocEntry[] = [{ file: 'index.md' }, ...contentsUnder('index.md', toctreesOf, pages, root, seen, notes)];
+  const listed = seen.size;
+  // The orphans, which Sphinx built though no toctree listed them: hidden, so that mystmd builds them too.
+  const hidden = [...pages].filter(each => !seen.has(each) && orphans.has(each)).sort();
+  for (const page of hidden) {
+    toc.push({ file: page, hidden: true });
+    seen.add(page);
+  }
   for (const page of [...pages].filter(each => !seen.has(each))) {
-    notes.push(
-      `${page} is in no toctree${orphans.has(page) ? ' (an orphan)' : ''}: add it to myst.yml's contents, or leave it out`,
-    );
+    notes.push(`${page} is in no toctree: add it to myst.yml's contents, or leave it out`);
   }
   await writeFile(join(root, 'myst.yml'), mystYml(manifest, toc));
-  done.unshift(`myst.yml: the contents of ${String(seen.size)} pages, from the toctrees`);
+  done.unshift(
+    `myst.yml: the contents of ${String(listed)} pages, from the toctrees` +
+      (hidden.length > 0 ? `, and ${String(hidden.length)} orphan${hidden.length === 1 ? '' : 's'}, hidden` : ''),
+  );
 
   // Substitutions, from conf.py into the manifest; then conf.py goes.
   const conf = await readFile(join(root, 'conf.py'), 'utf8');
@@ -671,7 +697,9 @@ export async function migrate(root: string): Promise<Migration> {
       done.push(`${MANIFEST}: substitutions ${Object.keys(substitutions.values).join(', ')}, from conf.py`);
     }
   }
-  const unread = conf.split('\n').filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
+  const unread = withoutDocstrings(conf)
+    .split('\n')
+    .filter(line => !CONF_UNDERSTOOD.some(pattern => pattern.test(line)));
   if (unread.length > 0) {
     notes.push(`conf.py set what mystmd does not take, and is gone: ${unread.map(line => line.trim()).join(' | ')}`);
   }
