@@ -7,7 +7,7 @@ Every node type mystmd writes into a page's content, and what the renderer ([](m
 test builds a page using every directive and role mystmd knows, and fails on a node type not listed here, as after a
 mystmd upgrade. Whatever a page holds that is not handled is reported, for a set's build to fail on.
 
-## Handled (62)
+## Handled (70)
 
 | Node | Written by | Rendered as | Limits |
 | ---- | ---------- | ----------- | ------ |
@@ -73,19 +73,19 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `bibliography` | `{bibliography}` | The page's references, as mystmd formats them from the set's bibliography (`myst.yml`'s `project.bibliography`); a page that cites without one has them at its end, under References | A reference's formatting is mystmd's: its italics, bold and links to https addresses are kept, anything else is its text. |
 | `toc` | `{toc}` | The contents, or the page's sections, as mystmd writes them in its place: a list of links | One mystmd cannot work out (no sections to list) is a warning of its own, and fails the build. |
 | `genindex` | `{genindex}` | The set's index entries (`{index}`), as mystmd writes them in its place: a list of terms, by letter, each linked to where it is |  |
+| `tabSet` | `{tab-set}` | Tabs: one panel shown at a time, chosen from a row of tabs, by the keyboard too (the theme's script); without it, every panel, each under its tab's label as a heading one under the heading it is under |  |
+| `tabItem` | `{tab-item}` | A tab and its panel, the one marked `:selected:` shown first | A tab's label is its title as text: formatting in it is not shown. |
+| `card` | `{card}`, `{grid-item-card}` | A Card: its header, title, content and footer on a surface; with a `:link:`, the whole card leads there, through its title | Its title is strong text, not a heading, and plain text: formatting in it is not shown. Its image and alignment options are ignored. |
+| `cardTitle` | A card's title | The Card's title |  |
+| `header` | A card's `:header:` | The Card's header |  |
+| `footer` | A card's `:footer:` | The Card's footer |  |
+| `grid` | `{grid}` | A Grid: its columns at four widths, as `{grid} 1 2 3 4` gives them, chosen by the room the grid has (the breakpoint tokens), its pieces as tall as each row's tallest | Its gutter and class options are ignored: the gap is the design system's. |
+| `grid-item` | `{grid-item}` | A piece of the Grid, holding what it holds |  |
 
-## Not handled yet (20)
+## Not handled yet (12)
 
 | Node | Written by | A page shows |
 | ---- | ---------- | ------------ |
-| `tabSet` | `{tab-set}` | Its tabs, one after another |
-| `tabItem` | `{tab-item}` | Its content, without the tab's title |
-| `card` | `{card}`, `{grid-item-card}` | Its header, title, content and footer, one after another, without a card around them |
-| `cardTitle` | A card's title | Its text |
-| `header` | A card's `:header:` | Its text |
-| `footer` | A card's `:footer:` | Its text |
-| `grid` | `{grid}` | Its items, one after another |
-| `grid-item` | `{grid-item}` | Its content |
 | `inlineExpression` | `{eval}` | Nothing: its value needs a kernel to work out |
 | `outputs` | A `{code-cell}`'s outputs | Nothing |
 | `output` | A `{code-cell}`'s output | Nothing |
