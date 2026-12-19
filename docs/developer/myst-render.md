@@ -32,6 +32,12 @@ A video (`{iframe}`) is framed from its host's player alone, YouTube's from yout
 tracking, at 16:9, loaded as the reader reaches it, sandboxed (`src/embeds.ts`). Any other address is reported, and
 fails the build: a page frames no other site.
 
+Citations (`{cite}`, `@key`) link to their references, which a page lists where it places a `{bibliography}`, or else
+at its end under References, as mystmd formats them from the set's bibliography (`project.bibliography` in its
+`myst.yml`; `src/citations.ts`). A reference's HTML is rebuilt from what a reference holds: italics, bold, sub- and
+superscripts, and links to https addresses. A `{toc}` and a `{genindex}` are written by mystmd in their place, as
+lists of links, which render as any list does.
+
 Every link is relative, so a rendered set reads the same wherever it is served from. A page is a folder:
 `guide/writing.md` becomes `guide/writing/index.html`, linked as `guide/writing/`. mystmd keeps a set's folders only
 with `site.options.folders: true` in its `myst.yml`; without it, it flattens every page into the root.

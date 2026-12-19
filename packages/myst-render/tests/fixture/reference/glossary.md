@@ -9,3 +9,5 @@ Set
 :::
 
 The {term}`CI` checks every {term}`set`.
+
+An {index}`index entry` of its own.

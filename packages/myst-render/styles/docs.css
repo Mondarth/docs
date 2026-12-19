@@ -240,6 +240,25 @@ pre:focus-visible,
   background: var(--mdr-color-subtle);
 }
 
+/* References: a list in the body's small size, each entry's later lines indented beneath its first, as a
+   bibliography sets them out; the one a citation was followed to, marked. */
+.mdr-docs-references {
+  padding-inline-start: 0;
+  font-size: var(--mdr-font-size-small);
+  list-style: none;
+}
+
+.mdr-docs-references li {
+  margin-block: var(--mdr-space-2);
+  padding-inline-start: var(--mdr-space-6);
+  text-indent: calc(-1 * var(--mdr-space-6));
+}
+
+.mdr-docs-references li:target {
+  border-radius: var(--mdr-radius-small);
+  background: var(--mdr-color-subtle);
+}
+
 /* Tables, as @mondarth/ui's Table sets them out, scrolling sideways in their own box. */
 .mdr-docs-table {
   max-width: 100%;

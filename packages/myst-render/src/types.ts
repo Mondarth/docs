@@ -43,6 +43,14 @@ export interface MystPage {
     readonly content_includes_title?: boolean;
   };
   readonly mdast: MystNode;
+  /** What the page cites, as mystmd formats it from the set's bibliography. */
+  readonly references?: {
+    readonly cite?: {
+      /** The labels cited, in the order the references list them. */
+      readonly order: readonly string[];
+      readonly data: Readonly<Record<string, { readonly label: string; readonly html: string }>>;
+    };
+  };
 }
 
 /** One entry of a project's contents, in `config.json`: a page (with its slug) or a heading over pages (without). */
@@ -125,6 +133,8 @@ export interface Messages {
   readonly moved: string;
   /** What an embedded video is called, where its source gives it no title of its own. */
   readonly video: string;
+  /** The heading of a page's references, where they end it. */
+  readonly references: string;
 }
 
 /** Something in a page's content the renderer has no rendering for: shown as its text alone, and reported. */
