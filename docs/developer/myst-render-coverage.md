@@ -42,7 +42,7 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `definitionTerm` | A defined term | `<dt>`, with mystmd's id for a glossary's |  |
 | `definitionDescription` | A term's definition | `<dd>` |  |
 | `glossary` | `{glossary}` | Its definition list |  |
-| `admonition` | `{note}`, `{tip}`, `{important}`, `{warning}`, `{caution}`, `{attention}`, `{danger}`, `{error}`, `{hint}`, `{seealso}`, `{admonition}` | @mondarth/ui's `Notice`, with its icon | Notice's five purposes stand for MyST's ten kinds: `hint` is a tip, `attention` important, `danger` and `error` a caution, `seealso` a note. An admonition with the `dropdown` class does not collapse. |
+| `admonition` | `{note}`, `{tip}`, `{important}`, `{warning}`, `{caution}`, `{attention}`, `{danger}`, `{error}`, `{hint}`, `{seealso}`, `{admonition}` | `@mondarth/ui`'s `Notice`, with its icon | Notice's five purposes stand for MyST's ten kinds: `hint` is a tip, `attention` important, `danger` and `error` a caution, `seealso` a note. An admonition with the `dropdown` class does not collapse. |
 | `admonitionTitle` | An admonition's title | Its title, strong |  |
 | `blockquote` | `>` quotes, `{blockquote}` | `<blockquote>` |  |
 | `aside` | `{aside}`, `{margin}`, `{sidebar}`, `{topic}` | `<aside>`, in the flow of the article | Not set in the margin, and its kind (sidebar, topic) not shown. |
