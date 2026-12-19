@@ -23,10 +23,8 @@ import { type TocEntry, mystYml } from './templates.js';
  *
  * A git repository keeps what was there: `git diff` shows what changed.
  *
- * The pages are read in order, a few ahead of the one being rewritten and written a few behind it, so the file
- * system's waits overlap with the work; each is rewritten as it is read, and a page another links to by anchor, read
- * before that link was, is read once more, for its heading's label. What it holds at once is the largest page, the contents'
- * toctrees, and the anchors links name: not the set, however large.
+ * The set is read whole, then rewritten, reading and writing a few pages at once so that the file system's waits
+ * overlap. It holds the set in memory, about twice its size: mystmd, building the set, holds far more.
  */
 
 /** What migrating a set came to: what it did, and what is left to look at. */
@@ -352,35 +350,27 @@ function anchorLinksOf(line: string): readonly { target: string; anchor: string 
 
 const NO_LINKS: readonly { target: string; anchor: string }[] = [];
 
-/** How many pages are read ahead of the one being rewritten, and written behind it, at once: I/O overlapped, bounded. */
+/** How many pages are read, or written, at once: the file system's waits overlapped, and bounded. */
 const WINDOW = 16;
 
 /**
- * Each page's text, in order, read ahead of the one being rewritten, up to WINDOW at a time: the file system's waits
- * overlapped with the work, and no more than WINDOW pages held.
+ * Every page's text, read with up to WINDOW reads at once, so that the file system's waits overlap.
  * @param root - The set's folder
- * @param pages - The pages, in the order to read them
- * @yields Each page and its text
+ * @param pages - The pages
+ * @returns Each page's lines, by its path, in the pages' order
  */
-async function* readAhead(root: string, pages: Iterable<string>): AsyncGenerator<[string, string]> {
-  const pending: [string, Promise<string>][] = [];
-  const iterator = pages[Symbol.iterator]();
-  const fill = (): void => {
-    while (pending.length < WINDOW) {
-      const next = iterator.next();
-      if (next.done === true) return;
-      pending.push([next.value, readFile(join(root, next.value), 'utf8')]);
-    }
+async function readAll(root: string, pages: Iterable<string>): Promise<Map<string, string[]>> {
+  const all = [...pages];
+  const texts: string[] = new Array<string>(all.length);
+  let next = 0;
+  const reader = async (): Promise<void> => {
+    for (let at = next++; at < all.length; at = next++) texts[at] = await readFile(join(root, all[at] ?? ''), 'utf8');
   };
-  fill();
-  for (let head = pending.shift(); head !== undefined; head = pending.shift()) {
-    const text = await head[1];
-    fill();
-    yield [head[0], text];
-  }
+  await Promise.all(Array.from({ length: Math.min(WINDOW, all.length) }, reader));
+  return new Map(all.map((page, at) => [page, (texts[at] ?? '').split('\n')]));
 }
 
-/** Writes pages behind the one being rewritten, up to WINDOW at a time, the rest waiting for one to finish. */
+/** Writes pages up to WINDOW at a time, the rest waiting for one to finish. */
 class Writer {
   readonly #pending = new Set<Promise<void>>();
 
@@ -536,19 +526,15 @@ export async function migrate(root: string): Promise<Migration> {
   const manifest = parseManifest(await readFile(manifestPath, 'utf8'), manifestPath);
   const pages = await pagesOf(root);
   if (!pages.has('index.md')) throw new CreateDocsError(`${root} has no index.md, its first page`);
-  // Each page, read once and rewritten as it is read: what is the page's own (its toctrees, kept for the contents and
-  // removed; its {doc} roles, glossaries, redirect, frontmatter, diagrams), and labels on the headings that links name,
-  // its own links and those of the pages read before it. A page a later page's link names, read before that link was,
-  // is left to label afterwards: the only page read again.
+  // Every page, read; then what the migration needs to know of all of them, before it rewrites any: their toctrees,
+  // for the contents; the orphans; and the anchors their links name, by the page each is on.
+  const read = await readAll(root, pages);
   const toctreesOf = new Map<string, Block[]>();
   const orphans = new Set<string>();
   const anchored = new Map<string, Set<string>>();
-  const labelledOf = new Map<string, Set<string>>();
-  const revisit = new Set<string>();
-  const writer = new Writer();
-  for await (const [page, text] of readAhead(root, pages)) {
-    const changes: string[] = [];
-    let lines = text.split('\n');
+  for (const [page, lines] of read) {
+    const toctrees = blocksOf(lines, 'toctree');
+    if (toctrees.length > 0) toctreesOf.set(page, toctrees);
     if (lines.slice(0, 20).some(line => line.startsWith('orphan:') && line.slice(7).trim() === 'true')) {
       orphans.add(page);
     }
@@ -557,15 +543,20 @@ export async function migrate(root: string): Promise<Migration> {
         if (hasScheme(target)) continue;
         const on = target === '' ? page : pageNamed(page, target, pages, root);
         if (on === undefined) continue;
-        const name = decodeURIComponent(anchor);
         if (!anchored.has(on)) anchored.set(on, new Set());
-        anchored.get(on)?.add(name);
-        if (on !== page && labelledOf.has(on) && labelledOf.get(on)?.has(name) !== true) revisit.add(on);
+        anchored.get(on)?.add(decodeURIComponent(anchor));
       }
     }
+  }
 
-    const toctrees = blocksOf(lines, 'toctree');
-    if (toctrees.length > 0) toctreesOf.set(page, toctrees);
+  // Each page, rewritten: its toctrees removed, its {doc} roles, glossaries, redirect, frontmatter and diagrams, and
+  // labels on the headings links name.
+  const writer = new Writer();
+  for (const [page, original] of read) {
+    const changes: string[] = [];
+    let lines = original;
+
+    const toctrees = toctreesOf.get(page) ?? [];
     for (const block of [...toctrees].reverse()) {
       const after = (lines[block.end + 1] ?? '').trim() === '' ? 1 : 0;
       lines.splice(block.start, block.end - block.start + 1 + after);
@@ -643,34 +634,18 @@ export async function migrate(root: string): Promise<Migration> {
       }
     }
 
-    const { labels, labelled } = labelHeadings(lines, anchored.get(page) ?? new Set());
-    labelledOf.set(page, labelled);
+    const anchors = anchored.get(page) ?? new Set<string>();
+    const { labels, labelled } = labelHeadings(lines, anchors);
     if (labels > 0) changes.push(`${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links to them`);
+    for (const anchor of anchors) {
+      if (!labelled.has(anchor)) notes.push(`${page}: a link names #${anchor}, which no heading or label of it has`);
+    }
 
     if (changes.length === 0) continue;
     await writer.write(join(root, page), lines.join('\n'));
     done.push(`${page}: ${changes.join('; ')}`);
   }
-  // Every page written before any is read again.
   await writer.settle();
-
-  // The pages read before a link to them: labelled now, each read once more.
-  for await (const [page, text] of readAhead(root, revisit)) {
-    const lines = text.split('\n');
-    const { labels, labelled } = labelHeadings(lines, anchored.get(page) ?? new Set());
-    labelledOf.set(page, labelled);
-    if (labels === 0) continue;
-    await writer.write(join(root, page), lines.join('\n'));
-    done.push(`${page}: ${String(labels)} heading${labels === 1 ? '' : 's'} labelled, for links from pages after it`);
-  }
-  await writer.settle();
-  for (const [page, anchors] of anchored) {
-    for (const anchor of anchors) {
-      if (labelledOf.get(page)?.has(anchor) !== true) {
-        notes.push(`${page}: a link names #${anchor}, which no heading or label of it has`);
-      }
-    }
-  }
 
   // The contents, from the toctrees.
   const seen = new Set(['index.md']);
