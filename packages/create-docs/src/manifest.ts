@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { CreateDocsError } from './errors.js';
 
-/** The manifest's name, in the set's folder: the theme reads it too (mondarth_sphinx_theme.configure). */
+/** The manifest's name, in the set's folder: the site template and Mondarth's plugins read it too. */
 export const MANIFEST = 'mondarth-docs.json';
 
 /** Where a set is published: `public` to docs.mondarth.com, `internal` to its repository's GitHub Pages. */
@@ -28,6 +28,11 @@ export interface Manifest {
    * package.json, or a Foundry VTT module's module.json.
    */
   version: { from: string };
+  /**
+   * The set's substitutions: each `{{ name }}` in its pages written as its value, which is MyST, before mystmd parses the
+   * page (Mondarth's mystmd plugins; never in code).
+   */
+  substitutions?: Record<string, string>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,6 +57,12 @@ export function problemsOf(value: unknown): string[] {
   if (!AUDIENCES.includes(value.audience as Audience)) problems.push('"audience" must be "public" or "internal"');
   for (const key of ['author', 'source'] as const) {
     if (key in value && typeof value[key] !== 'string') problems.push(`"${key}" must be text`);
+  }
+  if ('substitutions' in value) {
+    const substitutions = value.substitutions;
+    if (!isRecord(substitutions) || Object.values(substitutions).some(text => typeof text !== 'string')) {
+      problems.push('"substitutions" must be an object of names and their values, each text');
+    }
   }
   const version = value.version;
   if (!isRecord(version) || typeof version.from !== 'string' || !version.from.endsWith('.json')) {
@@ -99,7 +110,7 @@ export async function requireManifest(folder: string): Promise<Manifest> {
 
 /** The manifest as written: its fields in a fixed order, two-space indented, ending with a newline. */
 export function manifestText(manifest: Manifest): string {
-  const { product, set, title, audience, author, source, version } = manifest;
+  const { product, set, title, audience, author, source, version, substitutions } = manifest;
   const ordered = {
     product,
     set,
@@ -108,6 +119,7 @@ export function manifestText(manifest: Manifest): string {
     ...(author === undefined ? {} : { author }),
     ...(source === undefined ? {} : { source }),
     version: { from: version.from },
+    ...(substitutions === undefined ? {} : { substitutions }),
   };
   return `${JSON.stringify(ordered, null, 2)}\n`;
 }

@@ -35,6 +35,11 @@ docker compose up -d
 `ACCOUNTS_KEY` is the catalogue deployment's `DOCS_ACCOUNTS_KEY`; `DOCS_STORAGE`, the storage folder. The migration
 runs first, and the site starts once it has succeeded. To upgrade: `docker compose pull && docker compose up -d`.
 
+The `rerender` service runs once as each image starts, after the migration, and exits: it renders again what an
+earlier renderer rendered ({doc}`site`), the site serving the last good renditions meanwhile. `docker compose logs
+rerender` says what it did; if it exits `1`, a revision it could not render keeps its last good rendition, named in its
+log.
+
 ## SWAG
 
 1. Copy `apps/site/deploy/swag/docs-site.subdomain.conf.sample` to SWAG's

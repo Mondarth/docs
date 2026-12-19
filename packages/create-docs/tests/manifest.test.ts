@@ -28,6 +28,20 @@ describe('a manifest', () => {
     expect(problemsOf({ ...PUBLIC, version: { from: 'VERSION' } }).join()).toContain('"version"');
   });
 
+  it('takes substitutions, each a name and its value as text', () => {
+    expect(problemsOf({ ...PUBLIC, substitutions: { pdt: '{program}`pdt`' } })).toEqual([]);
+    for (const substitutions of [['pdt'], { pdt: 3 }, 'pdt']) {
+      expect(problemsOf({ ...PUBLIC, substitutions })).toEqual([
+        '"substitutions" must be an object of names and their values, each text',
+      ]);
+    }
+  });
+
+  it('keeps its substitutions as it is written again', () => {
+    const manifest = { ...PUBLIC, substitutions: { pdt: '{program}`pdt`' } };
+    expect(parseManifest(manifestText(manifest), 'mondarth-docs.json')).toEqual(manifest);
+  });
+
   it('names the file when it cannot be used', () => {
     expect(() => parseManifest('{', 'docs/mondarth-docs.json')).toThrow(CreateDocsError);
     expect(() => parseManifest('[]', 'docs/mondarth-docs.json')).toThrow(

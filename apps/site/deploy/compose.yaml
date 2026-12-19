@@ -1,6 +1,7 @@
 # docs.mondarth.com in production, beside an existing SWAG (linuxserver/swag) container that serves it over HTTPS, and
 # the catalogue's deployment (Mondarth/fvtt-package-catalogue, deploy/), whose accounts say who is reading: the site's
-# server, its database, and the one-shot migration that runs before it starts.
+# server, its database, the one-shot migration that runs before it starts, and the one-shot re-render of what an earlier
+# renderer rendered.
 #
 #   cp .env.example .env    # then set the password, key and addresses it asks for
 #   docker compose up -d
@@ -51,6 +52,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks: [database]
+    restart: 'no'
+
+  # Renders again what an earlier renderer made, as each image starts, then exits: the site serves the last good
+  # renditions meanwhile, and does not wait for it.
+  rerender:
+    image: *image
+    <<: *hardening
+    command: ['node', 'build/rerender.js']
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: *database-url
+      STORAGE_DIR: /srv/docs
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ${DOCS_STORAGE:?set DOCS_STORAGE in .env}:/srv/docs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     networks: [database]
     restart: 'no'
 

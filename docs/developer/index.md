@@ -5,6 +5,10 @@
 
 design
 theme
+myst-render
+myst-render-coverage
+myst-plugins
+myst-theme
 create-docs
 site
 deploy

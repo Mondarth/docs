@@ -1,0 +1,47 @@
+{
+  "name": "@mondarth/myst-render",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mondarth's renderer for mystmd's site output: each page's content as HTML in the Mondarth shell, from @mondarth/ui, with no script needed to read it. docs.mondarth.com and the static site template render with it.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./assets/*": "./dist/assets/*",
+    "./coverage": {
+      "types": "./src/coverage.ts",
+      "default": "./src/coverage.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node build.ts",
+    "fixture": "node tests/fixture/build.ts",
+    "coverage": "node scripts/coverage.ts",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "tsc --noEmit",
+    "typecheck:fallback": "tsc6 --noEmit"
+  },
+  "devDependencies": {
+    "@mondarth/design-tokens": "^0.3.1",
+    "@mondarth/ui": "^0.8.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "mermaid": "13.0.0",
+    "mystmd": "1.15.0",
+    "shiki": "4.6.1",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
+  }
+}

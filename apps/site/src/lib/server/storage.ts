@@ -1,8 +1,11 @@
 /**
  * Where the documentation is kept, as nginx serves it:
  *
- *   <root>/<product>/<set>/<version>/r<n>/   each revision of a version, as uploaded
- *   <root>/<product>/<set>/<version>/current  a link to the revision served
+ *   <root>/<product>/<set>/<version>/r<n>/   each revision of a version, as uploaded: a set's built HTML, or
+ *                                             mystmd's site output, kept in r<n>/site/ and rendered into
+ *                                             r<n>/html-<renderer>/ (rendition.ts)
+ *   <root>/<product>/<set>/<version>/current  a link to what is served: the revision, or its rendition
+ *   <root>/.theme/<hash>/                     each renderer's theme, which its renditions link to (`assets`)
  *   <root>/<product>/<set>/latest             a link to the set's latest version's folder
  *   <root>/.staging/                          uploads being unpacked, out of sight
  *
@@ -52,6 +55,34 @@ export async function switchLink(link: string, target: string): Promise<void> {
   }
 }
 
+/** The folder each renderer's theme is kept in, by its hash, which renditions link to. */
+export function themeRoot(storage: Storage): string {
+  return join(storage.root, '.theme');
+}
+
+/** The folder of a version's revision. */
+export function revisionDir(
+  storage: Storage,
+  at: { product: string; set: string; version: string; number: number },
+): string {
+  return join(versionDir(storage, at.product, at.set, at.version), `r${at.number}`);
+}
+
+/**
+ * Moves an unpacked upload of mystmd's site output into place as the version's revision `number`, in its `site/`
+ * folder, for the site to render; returns the revision's folder.
+ */
+export async function keepSource(
+  storage: Storage,
+  staged: string,
+  at: { product: string; set: string; version: string; number: number },
+): Promise<string> {
+  const revision = revisionDir(storage, at);
+  await mkdir(revision, { recursive: true });
+  await rename(staged, join(revision, 'site'));
+  return revision;
+}
+
 /** Moves an unpacked upload into place as the version's revision `number`, and returns its folder. */
 export async function keepRevision(
   storage: Storage,
@@ -65,12 +96,17 @@ export async function keepRevision(
   return revision;
 }
 
-/** Serves the version's revision `number`. */
+/**
+ * Serves the version's revision `number`: as uploaded, or its rendition, `served`, a folder in the revision
+ * (`html-<renderer>`).
+ */
 export function serveRevision(
   storage: Storage,
   at: { product: string; set: string; version: string; number: number },
+  served?: string,
 ): Promise<void> {
-  return switchLink(join(versionDir(storage, at.product, at.set, at.version), 'current'), `r${at.number}`);
+  const target = served === undefined ? `r${at.number}` : `r${at.number}/${served}`;
+  return switchLink(join(versionDir(storage, at.product, at.set, at.version), 'current'), target);
 }
 
 /** Makes the version the set's latest. */
