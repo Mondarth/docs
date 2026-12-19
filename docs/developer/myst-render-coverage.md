@@ -7,7 +7,7 @@ Every node type mystmd writes into a page's content, and what the renderer ([](m
 test builds a page using every directive and role mystmd knows, and fails on a node type not listed here, as after a
 mystmd upgrade. Whatever a page holds that is not handled is reported, for a set's build to fail on.
 
-## Handled (57)
+## Handled (62)
 
 | Node | Written by | Rendered as | Limits |
 | ---- | ---------- | ----------- | ------ |
@@ -28,7 +28,7 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `keyboard` | `{kbd}`, `{keyboard}` | `<kbd>` |  |
 | `break` | A line ending in `\` | `<br>` |  |
 | `thematicBreak` | `---` | `<hr>` |  |
-| `span` | `{span}`, and `{index}` entries | `<span>` with its id and class | Index entries are not gathered into an index. |
+| `span` | `{span}`, and `{index}` entries | `<span>` with its id and class: an index entry is where `{genindex}` links to |  |
 | `div` | `{div}` | `<div>` with its class |  |
 | `include` | `{include}`, `{literalinclude}` | The included content, as if written in place |  |
 | `link` | Links, `{doc}`, `{download}`, `{button}` | `<a>`: within the set, relative to the page; a download's file copied into the output | A `{button}` is a plain link, not a button's look. |
@@ -68,8 +68,13 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `math` | `$$`, `{math}` | A formula set apart, rendered as the page is (KaTeX): HTML in its stylesheet and fonts, and MathML for screen readers, its number at its right | TeX KaTeX cannot read fails the build. |
 | `inlineMath` | `$x$`, `{math}` | A formula in its text, rendered as a set-apart one is |  |
 | `iframe` | `{iframe}` | A video of YouTube (from youtube-nocookie.com) or Vimeo (without tracking), framed at 16:9, loaded only as the reader reaches it, its caption the figure's | Any other address fails the build: a page frames no other site. Its height, alignment and placeholder image are ignored. |
+| `cite` | `{cite}`, `@key` | Its text, as mystmd gives it ("Knuth (1984)"), linked to its reference |  |
+| `citeGroup` | Several citations together, `[@a; @b]` | Its citations, each linked, in brackets where they are parenthetical: (Knuth, 1984; Lamport, 1994) |  |
+| `bibliography` | `{bibliography}` | The page's references, as mystmd formats them from the set's bibliography (`myst.yml`'s `project.bibliography`); a page that cites without one has them at its end, under References | A reference's formatting is mystmd's: its italics, bold and links to https addresses are kept, anything else is its text. |
+| `toc` | `{toc}` | The contents, or the page's sections, as mystmd writes them in its place: a list of links | One mystmd cannot work out (no sections to list) is a warning of its own, and fails the build. |
+| `genindex` | `{genindex}` | The set's index entries (`{index}`), as mystmd writes them in its place: a list of terms, by letter, each linked to where it is |  |
 
-## Not handled yet (25)
+## Not handled yet (20)
 
 | Node | Written by | A page shows |
 | ---- | ---------- | ------------ |
@@ -81,9 +86,6 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `footer` | A card's `:footer:` | Its text |
 | `grid` | `{grid}` | Its items, one after another |
 | `grid-item` | `{grid-item}` | Its content |
-| `cite` | `{cite}`, `@key` | Its text ("A (2020)"), not linked to a bibliography |
-| `citeGroup` | Several citations together | Their text, unlinked |
-| `bibliography` | `{bibliography}` | Nothing |
 | `inlineExpression` | `{eval}` | Nothing: its value needs a kernel to work out |
 | `outputs` | A `{code-cell}`'s outputs | Nothing |
 | `output` | A `{code-cell}`'s output | Nothing |
@@ -91,8 +93,6 @@ mystmd upgrade. Whatever a page holds that is not handled is reported, for a set
 | `proof` | `{prf:theorem}`, `{prf:lemma}` and the other proofs | Its title and content, without a box, its kind or its number |
 | `exercise` | `{exercise}` | Its title and content, without a box or its number |
 | `solution` | `{solution}` | Its title ("Solution to Exercise 1") and content, without a box |
-| `toc` | `{toc}` | Nothing |
-| `genindex` | `{genindex}` | Nothing |
 | `raw` | `{raw}`, `{raw:latex}`, `{raw:typst}` | Nothing: a page's HTML is the renderer's alone |
 | `html` | HTML written in Markdown | Nothing: a page's HTML is the renderer's alone |
 | `mystDirective` | A directive mystmd does not know (a plugin wanted) | What it holds |

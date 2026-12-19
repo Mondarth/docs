@@ -524,3 +524,67 @@ describe('a video', () => {
     expect(unrendered).toEqual(['iframe https://example.com/widget: no video of YouTube or Vimeo']);
   });
 });
+
+describe('citations', () => {
+  const REFERENCES = {
+    cite: {
+      order: ['knuth1984', 'lamport1994'],
+      data: {
+        knuth1984: { label: 'knuth1984', html: 'Knuth, D. E. (1984). <i>Literate Programming</i>.' },
+        lamport1994: { label: 'lamport1994', html: 'Lamport, L. (1994). <i>LaTeX</i>.' },
+      },
+    },
+  };
+  const cite = (id: string, words: string, kind = 'narrative'): MystNode => ({
+    type: 'cite',
+    identifier: id,
+    label: id,
+    kind,
+    children: [text(words)],
+  });
+
+  it('link to their references, a parenthetical group bracketed', async () => {
+    const page = {
+      ...pageOf([
+        {
+          type: 'paragraph',
+          children: [
+            cite('knuth1984', 'Knuth (1984)'),
+            text(' and '),
+            {
+              type: 'citeGroup',
+              kind: 'parenthetical',
+              children: [
+                cite('knuth1984', 'Knuth, 1984', 'parenthetical'),
+                cite('lamport1994', 'Lamport, 1994', 'parenthetical'),
+              ],
+            },
+          ],
+        },
+      ]),
+      references: REFERENCES,
+    };
+    const { html, unrendered } = await renderPage(SITE, page, SHELL);
+    expect(html).toContain('<a class="mdr-docs-cite" href="#cite-knuth1984">Knuth (1984)</a>');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('(Knuth, 1984; Lamport, 1994)');
+    expect(unrendered).toEqual([]);
+  });
+
+  it('list the references where a {bibliography} places them, and only there', async () => {
+    const page = { ...pageOf([cite('knuth1984', 'Knuth (1984)'), { type: 'bibliography' }]), references: REFERENCES };
+    const { html } = await renderPage(SITE, page, SHELL);
+    expect(html).toContain('<li id="cite-knuth1984">Knuth, D. E. (1984). <i>Literate Programming</i>.</li>');
+    expect(html.match(/<ol class="mdr-docs-references">/g)).toHaveLength(1);
+    expect(html).not.toContain('mdr-docs-references-end');
+  });
+
+  it('end a page that cites without a {bibliography}, under References; a page that cites nothing has none', async () => {
+    const page = { ...pageOf([cite('knuth1984', 'Knuth (1984)')]), references: REFERENCES };
+    const { html } = await renderPage(SITE, page, SHELL);
+    expect(html).toMatch(
+      /<section class="mdr-docs-references-end" aria-labelledby="mdr-docs-references">\s*<h2 id="mdr-docs-references">References<\/h2>/,
+    );
+    const plain = await renderPage(SITE, pageOf([text('Hi')]), SHELL);
+    expect(plain.html).not.toContain('References');
+  });
+});

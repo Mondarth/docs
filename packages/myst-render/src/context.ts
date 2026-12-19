@@ -4,6 +4,7 @@
  */
 import { relative } from './site.ts';
 
+import type { Reference } from './citations.ts';
 import type { Messages, MystNode } from './types.ts';
 
 /** What a page's content is rendered with. */
@@ -20,6 +21,8 @@ export interface RenderContext {
   readonly messages: Messages;
   /** The title of the set's page at an address (`/guide/setup`), if the set has one there. */
   titleOf(address: string): string | undefined;
+  /** What the page cites, in the order its references list them. */
+  readonly references: readonly Reference[];
 }
 
 /** The folder of the output the content's files are copied into, as mystmd's own HTML build keeps them. */
@@ -38,6 +41,7 @@ export function contextOf(
   code: ReadonlyMap<MystNode, string>,
   messages: Messages,
   titles: ReadonlyMap<string, string> = new Map(),
+  references: readonly Reference[] = [],
 ): RenderContext {
   return {
     address,
@@ -46,5 +50,6 @@ export function contextOf(
     code,
     messages,
     titleOf: to => titles.get(to.replace(/^\/+|\/+$/g, '').replace(/#.*$/, '')),
+    references,
   };
 }

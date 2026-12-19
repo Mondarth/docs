@@ -6,3 +6,8 @@ The renderer's fixture: every element Mondarth's documentation uses, on pages la
 ## What it covers
 
 Writing, code, a glossary, and images, each on a page of its own.
+
+## Every page
+
+```{toc}
+```

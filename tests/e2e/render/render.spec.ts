@@ -192,6 +192,34 @@ test("a video is framed from its host's player, titled, its caption beneath it",
   expect(box && Math.round((box.width / box.height) * 9)).toBe(16);
 });
 
+test('a citation leads to its reference, formatted, its link kept', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/reference/sources/`);
+  await expect(page.locator('article').getByText('(Knuth, 1984; Lamport, 1994)')).toBeVisible();
+  await page.locator('article').getByRole('link', { name: 'Knuth (1984)' }).click();
+  await expect(page).toHaveURL(/\/reference\/sources\/#cite-knuth1984$/);
+  const reference = page.locator(':target');
+  await expect(reference).toContainText('Literate Programming');
+  await expect(reference.getByRole('link', { name: '10.1093/comjnl/27.2.97' })).toHaveAttribute(
+    'href',
+    'https://doi.org/10.1093/comjnl/27.2.97',
+  );
+  expect(errors).toEqual([]);
+});
+
+test('the index leads to each entry, where it is', async ({ page }) => {
+  await page.goto(`${AT}/reference/terms/`);
+  await page.locator('article').getByRole('link', { name: 'index entry' }).click();
+  await expect(page).toHaveURL(/\/reference\/glossary\/#index-[\w-]+$/);
+  await expect(page.locator(':target')).toHaveText('index entry');
+});
+
+test('a {toc} lists the pages, each linked', async ({ page }) => {
+  await page.goto(`${AT}/`);
+  await page.locator('article').getByRole('link', { name: 'Sources' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/sources\/$/);
+});
+
 test('a diagram is drawn from its source', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/guide/code/`);
@@ -268,6 +296,8 @@ for (const scheme of ['light', 'dark'] as const) {
       '/reference/glossary/',
       '/reference/images/',
       '/reference/media/',
+      '/reference/sources/',
+      '/reference/terms/',
       '/search/?q=figure',
     ]) {
       await page.goto(`${AT}${path}`);

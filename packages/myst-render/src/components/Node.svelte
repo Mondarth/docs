@@ -6,6 +6,8 @@
   import { Notice } from '@mondarth/ui';
 
   import Node from './Node.svelte';
+  import References from './References.svelte';
+  import { citeAnchor } from '../citations.ts';
   import { embedOf } from '../embeds.ts';
   import { renderMath } from '../math.ts';
   import { isRedirectTarget } from '../redirect.ts';
@@ -68,7 +70,7 @@
 
 {#snippet children()}{#each kids as child, i (i)}<Node node={child} {context} />{/each}{/snippet}
 
-{#if ['root', 'block', 'glossary', 'include'].includes(node.type)}{@render children()}
+{#if ['root', 'block', 'glossary', 'include', 'toc', 'genindex'].includes(node.type)}{@render children()}
 {:else if node.type === 'text'}{node.value}
 {:else if node.type === 'paragraph'}<p id={node.html_id}>{@render children()}</p>
 {:else if node.type === 'heading'}<svelte:element this={`h${Math.min(Math.max(node.depth ?? 2, 1), 6)}`} id={node.html_id}
@@ -168,6 +170,11 @@
     {#if node.enumerator !== undefined}<span class="mdr-docs-math-number">({node.enumerator})</span>{/if}
   </div>
 {:else if node.type === 'inlineMath'}<span class="mdr-docs-math-inline">{@html renderMath(node.value ?? '', false)}</span>
+{:else if node.type === 'cite'}<a class="mdr-docs-cite" href={`#${citeAnchor(node.identifier ?? node.label ?? '')}`}
+    >{#if kids.length > 0}{@render children()}{:else}{node.label ?? node.identifier}{/if}</a>
+{:else if node.type === 'citeGroup'}<span class="mdr-docs-cite-group"
+    >{#if node.kind === 'parenthetical'}({/if}{#each kids as child, i (i)}{#if i > 0}{'; '}{/if}<Node node={child} {context} />{/each}{#if node.kind === 'parenthetical'}){/if}</span>
+{:else if node.type === 'bibliography'}<References references={context.references} />
 {:else if node.type === 'iframe'}
   {@const embed = embedOf(node.src)}
   {#if embed !== undefined}<div class="mdr-docs-embed" id={node.html_id} style:max-width={node.width}>

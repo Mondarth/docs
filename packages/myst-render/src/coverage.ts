@@ -67,8 +67,7 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   span: {
     status: 'handled',
     from: '`{span}`, and `{index}` entries',
-    as: '`<span>` with its id and class',
-    limits: 'Index entries are not gathered into an index.',
+    as: '`<span>` with its id and class: an index entry is where `{genindex}` links to',
   },
   div: { status: 'handled', from: '`{div}`', as: '`<div>` with its class' },
   include: {
@@ -230,6 +229,36 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
       'Any other address fails the build: a page frames no other site. Its height, alignment and placeholder image are ignored.',
   },
 
+  // Citations, contents and the index.
+  cite: {
+    status: 'handled',
+    from: '`{cite}`, `@key`',
+    as: 'Its text, as mystmd gives it ("Knuth (1984)"), linked to its reference',
+  },
+  citeGroup: {
+    status: 'handled',
+    from: 'Several citations together, `[@a; @b]`',
+    as: 'Its citations, each linked, in brackets where they are parenthetical: (Knuth, 1984; Lamport, 1994)',
+  },
+  bibliography: {
+    status: 'handled',
+    from: '`{bibliography}`',
+    as: "The page's references, as mystmd formats them from the set's bibliography (`myst.yml`'s `project.bibliography`); a page that cites without one has them at its end, under References",
+    limits:
+      "A reference's formatting is mystmd's: its italics, bold and links to https addresses are kept, anything else is its text.",
+  },
+  toc: {
+    status: 'handled',
+    from: '`{toc}`',
+    as: "The contents, or the page's sections, as mystmd writes them in its place: a list of links",
+    limits: 'One mystmd cannot work out (no sections to list) is a warning of its own, and fails the build.',
+  },
+  genindex: {
+    status: 'handled',
+    from: '`{genindex}`',
+    as: "The set's index entries (`{index}`), as mystmd writes them in its place: a list of terms, by letter, each linked to where it is",
+  },
+
   // Not handled.
   tabSet: { status: 'unsupported', from: '`{tab-set}`', shows: 'Its tabs, one after another' },
   tabItem: { status: 'unsupported', from: '`{tab-item}`', shows: "Its content, without the tab's title" },
@@ -243,13 +272,6 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
   footer: { status: 'unsupported', from: "A card's `:footer:`", shows: 'Its text' },
   grid: { status: 'unsupported', from: '`{grid}`', shows: 'Its items, one after another' },
   'grid-item': { status: 'unsupported', from: '`{grid-item}`', shows: 'Its content' },
-  cite: {
-    status: 'unsupported',
-    from: '`{cite}`, `@key`',
-    shows: 'Its text ("A (2020)"), not linked to a bibliography',
-  },
-  citeGroup: { status: 'unsupported', from: 'Several citations together', shows: 'Their text, unlinked' },
-  bibliography: { status: 'unsupported', from: '`{bibliography}`', shows: 'Nothing' },
   inlineExpression: { status: 'unsupported', from: '`{eval}`', shows: 'Nothing: its value needs a kernel to work out' },
   outputs: { status: 'unsupported', from: "A `{code-cell}`'s outputs", shows: 'Nothing' },
   output: { status: 'unsupported', from: "A `{code-cell}`'s output", shows: 'Nothing' },
@@ -269,8 +291,6 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
     from: '`{solution}`',
     shows: 'Its title ("Solution to Exercise 1") and content, without a box',
   },
-  toc: { status: 'unsupported', from: '`{toc}`', shows: 'Nothing' },
-  genindex: { status: 'unsupported', from: '`{genindex}`', shows: 'Nothing' },
   raw: {
     status: 'unsupported',
     from: '`{raw}`, `{raw:latex}`, `{raw:typst}`',
