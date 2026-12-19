@@ -29,7 +29,7 @@
     "rerender": "node build/rerender.js"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@inlang/paraglide-js": "^3.5.1",
     "@mondarth/accounts-contract": "^1.2.0",
     "@mondarth/design-tokens": "^0.3.0",
