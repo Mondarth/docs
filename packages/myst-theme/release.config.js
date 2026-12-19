@@ -6,4 +6,6 @@ import { packageRelease } from '../../release.base.js';
  */
 export default packageRelease({
   output: 'theme-template-tag',
+  // The toolchain image holds the renderer and the plugins, built from here: a change to either releases it.
+  alsoFrom: ['packages/myst-render', 'packages/myst-plugins'],
 });

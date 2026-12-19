@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { packageReleases, pluginOptions } from './release-packages.js';
 
 /**
  * Each workspace package is released on its own (release.base.js): semantic-release runs in the
- * package's directory, and semantic-release-monorepo keeps to the commits that change it. These
+ * package's directory, and release-monorepo.js keeps to the commits that change it, or what it
+ * builds from. These
  * check that every package is wired up the same way, and that the release workflow knows of it.
  */
 
@@ -37,8 +38,10 @@ describe.each(releases)('the release of $dir', ({ dir, config }) => {
   };
   const publishCmd = pluginOptions(config, '@semantic-release/exec')?.publishCmd as string | undefined;
 
-  it('counts only the commits that change the package, and tags it with the package name', () => {
-    expect(config.extends).toBe('semantic-release-monorepo');
+  it('counts only the commits that change the package, or the folders it builds from, which are there', () => {
+    expect(config.extends).toBe(resolve('release-monorepo.js'));
+    const alsoFrom = (config as { releaseAlsoFrom?: string[] }).releaseAlsoFrom ?? [];
+    for (const folder of alsoFrom) expect(existsSync(join(folder, 'package.json')), folder).toBe(true);
   });
 
   it('is cut from main only', () => {
