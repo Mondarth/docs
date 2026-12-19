@@ -220,6 +220,46 @@ test('a {toc} lists the pages, each linked', async ({ page }) => {
   await expect(page).toHaveURL(/\/html\/reference\/sources\/$/);
 });
 
+test('a tab set shows one panel, the one marked selected first, chosen by click or by the keys', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto(`${AT}/reference/layout/`);
+  const tabs = page.getByRole('tablist').getByRole('tab');
+  await expect(tabs).toHaveCount(3);
+  await expect(page.getByRole('tab', { name: 'npm', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveText(/npm install @mondarth\/ui/);
+  await page.getByRole('tab', { name: 'pnpm', exact: true }).click();
+  await expect(page.getByRole('tabpanel')).toHaveText(/pnpm add @mondarth\/ui/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('tab', { name: 'Yarn' })).toBeFocused();
+  await expect(page.getByRole('tabpanel')).toHaveText(/yarn add @mondarth\/ui/);
+  expect(errors).toEqual([]);
+});
+
+test.describe('a tab set, without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('shows every panel, each under its heading', async ({ page }) => {
+    await page.goto(`${AT}/reference/layout/`);
+    await expect(page.getByRole('tablist')).toBeHidden();
+    for (const name of ['pnpm', 'npm', 'Yarn']) {
+      await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByText('yarn add @mondarth/ui')).toBeVisible();
+  });
+});
+
+test("a grid sets its cards out by the article's room, and a card leads where it links", async ({ page }) => {
+  await page.goto(`${AT}/reference/layout/`);
+  const columns = () =>
+    page.locator('.mdr-docs-grid .grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  const room = await page.locator('.mdr-docs-grid').evaluate(grid => grid.clientWidth / 16);
+  expect(await columns()).toBe(room >= 64 ? 3 : room >= 36 ? 2 : 1);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await columns()).toBe(1);
+  await page.getByRole('link', { name: 'The glossary' }).click();
+  await expect(page).toHaveURL(/\/html\/reference\/glossary\/$/);
+});
+
 test('a diagram is drawn from its source', async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto(`${AT}/guide/code/`);
@@ -298,6 +338,7 @@ for (const scheme of ['light', 'dark'] as const) {
       '/reference/media/',
       '/reference/sources/',
       '/reference/terms/',
+      '/reference/layout/',
       '/search/?q=figure',
     ]) {
       await page.goto(`${AT}${path}`);

@@ -259,19 +259,37 @@ export const COVERAGE: Readonly<Record<string, Coverage>> = {
     as: "The set's index entries (`{index}`), as mystmd writes them in its place: a list of terms, by letter, each linked to where it is",
   },
 
-  // Not handled.
-  tabSet: { status: 'unsupported', from: '`{tab-set}`', shows: 'Its tabs, one after another' },
-  tabItem: { status: 'unsupported', from: '`{tab-item}`', shows: "Its content, without the tab's title" },
-  card: {
-    status: 'unsupported',
-    from: '`{card}`, `{grid-item-card}`',
-    shows: 'Its header, title, content and footer, one after another, without a card around them',
+  // Tabs, cards and grids, as @mondarth/ui's Tabs, Card and Grid.
+  tabSet: {
+    status: 'handled',
+    from: '`{tab-set}`',
+    as: "Tabs: one panel shown at a time, chosen from a row of tabs, by the keyboard too (the theme's script); without it, every panel, each under its tab's label as a heading one under the heading it is under",
   },
-  cardTitle: { status: 'unsupported', from: "A card's title", shows: 'Its text' },
-  header: { status: 'unsupported', from: "A card's `:header:`", shows: 'Its text' },
-  footer: { status: 'unsupported', from: "A card's `:footer:`", shows: 'Its text' },
-  grid: { status: 'unsupported', from: '`{grid}`', shows: 'Its items, one after another' },
-  'grid-item': { status: 'unsupported', from: '`{grid-item}`', shows: 'Its content' },
+  tabItem: {
+    status: 'handled',
+    from: '`{tab-item}`',
+    as: 'A tab and its panel, the one marked `:selected:` shown first',
+    limits: "A tab's label is its title as text: formatting in it is not shown.",
+  },
+  card: {
+    status: 'handled',
+    from: '`{card}`, `{grid-item-card}`',
+    as: 'A Card: its header, title, content and footer on a surface; with a `:link:`, the whole card leads there, through its title',
+    limits:
+      'Its title is strong text, not a heading, and plain text: formatting in it is not shown. Its image and alignment options are ignored.',
+  },
+  cardTitle: { status: 'handled', from: "A card's title", as: "The Card's title" },
+  header: { status: 'handled', from: "A card's `:header:`", as: "The Card's header" },
+  footer: { status: 'handled', from: "A card's `:footer:`", as: "The Card's footer" },
+  grid: {
+    status: 'handled',
+    from: '`{grid}`',
+    as: "A Grid: its columns at four widths, as `{grid} 1 2 3 4` gives them, chosen by the room the grid has (the breakpoint tokens), its pieces as tall as each row's tallest",
+    limits: "Its gutter and class options are ignored: the gap is the design system's.",
+  },
+  'grid-item': { status: 'handled', from: '`{grid-item}`', as: 'A piece of the Grid, holding what it holds' },
+
+  // Not handled.
   inlineExpression: { status: 'unsupported', from: '`{eval}`', shows: 'Nothing: its value needs a kernel to work out' },
   outputs: { status: 'unsupported', from: "A `{code-cell}`'s outputs", shows: 'Nothing' },
   output: { status: 'unsupported', from: "A `{code-cell}`'s output", shows: 'Nothing' },
