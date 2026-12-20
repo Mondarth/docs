@@ -1,3 +1,13 @@
+## [@mondarth/create-docs-v1.2.0](https://github.com/Mondarth/docs/compare/%40mondarth%2Fcreate-docs-v1.1.0...%40mondarth%2Fcreate-docs-v1.2.0) (2026-12-20)
+
+### Features
+
+* **create-docs:** name Node.js 26 in a repository's new .nvmrc ([7f2f451](https://github.com/Mondarth/docs/commit/7f2f451cdfad4837ba11509f2d05fac52e053dd8))
+
+### Build System
+
+* **deps:** require Node.js 26 for create-docs ([d1346b0](https://github.com/Mondarth/docs/commit/d1346b03c5597e063b40812217e368031f908d6d))
+
 ## [@mondarth/create-docs-v1.1.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v1.0.1...@mondarth/create-docs-v1.1.0) (2026-12-20)
 
 ### Features
