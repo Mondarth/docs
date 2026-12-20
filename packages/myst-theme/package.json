@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/myst-theme",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Mondarth's mystmd site template: a set's pages rendered by @mondarth/myst-render in the Mondarth shell, for `myst start` and `myst build --html`.",
   "license": "MIT",
