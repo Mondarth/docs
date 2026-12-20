@@ -1,3 +1,9 @@
+## [@mondarth/create-docs-v1.1.0](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v1.0.1...@mondarth/create-docs-v1.1.0) (2026-12-20)
+
+### Features
+
+* **create-docs:** run the Node.js the repository's .nvmrc names ([9d9f914](https://github.com/Mondarth/docs/commit/9d9f914f9a58eccd060c8171469354d262720414))
+
 ## [@mondarth/create-docs-v1.0.1](https://github.com/Mondarth/docs/compare/@mondarth/create-docs-v1.0.0...@mondarth/create-docs-v1.0.1) (2026-12-19)
 
 ### Bug Fixes
