@@ -22,7 +22,7 @@ and its image, `ghcr.io/mondarth/sphinx`, are retired. See the [documentation](d
 
 ## Developing
 
-You need Node.js 24 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host.
+You need Node.js 26 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host.
 
 ```shell
 pnpm install          # also installs the git hooks

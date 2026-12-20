@@ -10,7 +10,7 @@
     "#lib/*": "./src/lib/*"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "prepare": "svelte-kit sync && pnpm i18n:compile",
@@ -38,7 +38,7 @@
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "postgres": "^4.3.0",

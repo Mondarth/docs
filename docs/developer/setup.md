@@ -1,6 +1,6 @@
 # Setting up
 
-You need Node.js 24 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host: the
+You need Node.js 26 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host: the
 documentation builds in a container.
 
 ```shell
