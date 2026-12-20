@@ -13,17 +13,6 @@ updates:
       # run time. Moved by hand with the baseline.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # Version 10 needs conventional-changelog-writer 9, but semantic-release's notes generator still uses writer 8,
-      # so releases could not write their notes (tests/config/release-notes.test.ts). Lift this once it upgrades.
-      - dependency-name: conventional-changelog-conventionalcommits
-        update-types: ['version-update:semver-major']
-      # Version 26 needs Node.js 26.13 or later, and the project runs Node.js 24 (.nvmrc, engines); so do its plugins'
-      # majors that go with it (changelog 8, exec 8, git 12), which need its new @semantic-release/core. Moved by hand
-      # with Node.js.
-      - dependency-name: semantic-release
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@semantic-release/*'
-        update-types: ['version-update:semver-major']
     groups:
       typescript:
         patterns: ['typescript', 'typescript7']
