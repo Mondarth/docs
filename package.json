@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@12.11.2",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "build": "pnpm -r build",
@@ -38,7 +38,7 @@
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "commitizen": "6.1.0",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "cz-conventional-changelog": "6.1.3",

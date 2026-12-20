@@ -19,7 +19,7 @@ nothing, and takes the defaults; `--help` lists the options.
 | `<dir>/mondarth-docs.json`, the set's manifest | the set's: written once |
 | `<dir>/myst.yml`: its title, its contents (`project.toc`), the image's template and Mondarth's plugins | the set's: written once |
 | `<dir>/index.md`, the first page | the set's: written once |
-| `.nvmrc`, at the repository's root: the Node.js the set's workflow runs (Node.js 24) | the repository's: written only where it has none |
+| `.nvmrc`, at the repository's root: the Node.js the set's workflow runs (Node.js 26) | the repository's: written only where it has none |
 | `<dir>/compose.yaml`: the toolchain image, `ghcr.io/mondarth/myst:0` | generated |
 | `<dir>/.gitignore`: the build | generated |
 | `.github/workflows/docs-<product>-<set>.yml` | generated |
