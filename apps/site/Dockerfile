@@ -9,9 +9,9 @@
 # image's build is not emulated, which is slow and can stall.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /repo
-# Node.js no longer ships corepack (since 25): installed from npm, it gives the pnpm package.json's packageManager names.
-RUN npm install --global corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm, the version package.json's packageManager names, installed with npm (Node.js no longer ships corepack).
+RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY apps/site/package.json apps/site/
 COPY packages/myst-render/package.json packages/myst-render/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @mondarth/docs-site... --filter @mondarth/myst-render...

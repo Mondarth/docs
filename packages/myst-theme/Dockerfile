@@ -19,9 +19,9 @@ RUN bun install --frozen-lockfile \
 # The renderer, the plugins and the template: JavaScript and CSS, built on the builder's own platform too.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /repo
-# Node.js no longer ships corepack (since 25): installed from npm, it gives the pnpm package.json's packageManager names.
-RUN npm install --global corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+# pnpm, the version package.json's packageManager names, installed with npm (Node.js no longer ships corepack).
+RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY packages/myst-render/package.json packages/myst-render/
 COPY packages/myst-plugins/package.json packages/myst-plugins/
 COPY packages/myst-theme/package.json packages/myst-theme/
