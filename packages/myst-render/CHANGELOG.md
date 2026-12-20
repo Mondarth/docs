@@ -1,3 +1,10 @@
+## [@mondarth/myst-render-v0.3.1](https://github.com/Mondarth/docs/compare/%40mondarth%2Fmyst-render-v0.3.0...%40mondarth%2Fmyst-render-v0.3.1) (2026-12-20)
+
+### Build System
+
+* **deps-dev:** Bump svelte-check from 4.7.9 to 4.8.1 ([39dc13c](https://github.com/Mondarth/docs/commit/39dc13c45042709cc7faa9a914c768c1ce233174))
+* **deps:** move to Node.js 26 ([a88b872](https://github.com/Mondarth/docs/commit/a88b87284056dac72b0f3b0a096628c2d9e86a6f))
+
 ## [@mondarth/myst-render-v0.3.0](https://github.com/Mondarth/docs/compare/@mondarth/myst-render-v0.2.0...@mondarth/myst-render-v0.3.0) (2026-12-19)
 
 ### Features
