@@ -7,12 +7,14 @@ import { promisify } from 'node:util';
 
 import { MANIFEST, manifestText } from './manifest.js';
 import {
-  type SetLayout,
   composeYaml,
-  mystYml,
   gitignore,
   indexMd,
+  mystYml,
+  NODE_MAJOR,
+  NODE_VERSION_FILE,
   scriptsOf,
+  type SetLayout,
   workflowPath,
   workflowYaml,
 } from './templates.js';
@@ -127,11 +129,13 @@ export async function scaffold({ root, layout, force, toolVersion }: ScaffoldOpt
     scripts: {},
   };
 
-  // The set's own: written once.
+  // The set's own, and the repository's: written once. The repository's `.nvmrc`, which the workflow reads, is its own:
+  // written only where it has none.
   const owned: [string, string][] = [
     [join(dir, MANIFEST), manifestText(manifest)],
     [join(dir, 'myst.yml'), mystYml(manifest)],
     [join(dir, 'index.md'), indexMd(manifest)],
+    [NODE_VERSION_FILE, `${NODE_MAJOR}\n`],
   ];
   for (const [path, text] of owned) {
     if ((await readText(join(root, path))) === undefined) {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
-import { ACTIONS, KEY_VARIABLE, keySecretOf, workflowYaml } from '../src/templates.js';
+import { ACTIONS, KEY_VARIABLE, NODE_VERSION_FILE, keySecretOf, workflowYaml } from '../src/templates.js';
 import { INTERNAL, PUBLIC, layoutOf } from './fixtures.js';
 
 interface Step {
@@ -137,6 +137,19 @@ describe('every workflow', () => {
     const step = publish?.steps.find(each => each.run?.includes('create-docs publish') === true);
     expect(step?.run).toContain('mondarth-docs site');
     expect(step?.run).not.toContain('mondarth-docs html');
+  });
+
+  it.each([
+    ['public', layoutOf(PUBLIC, 'packages/extension/docs')],
+    ['internal', layoutOf(INTERNAL, 'docs')],
+    ['self-published', layoutOf(INTERNAL, 'docs', { publish: 'self' })],
+  ] as const)("runs the Node.js the repository's .nvmrc names, in every job (%s)", (_, layout) => {
+    const workflow = workflowOf(workflowYaml(layout));
+    for (const job of Object.values(workflow.jobs)) {
+      const node = job.steps.filter(step => step.uses === ACTIONS.node);
+      expect(node).toHaveLength(1);
+      expect(node[0]?.with).toEqual({ 'node-version-file': NODE_VERSION_FILE, cache: 'pnpm' });
+    }
   });
 
   it.each([

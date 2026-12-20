@@ -12,6 +12,16 @@ import type { Manifest } from './manifest.js';
  */
 export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/myst:0';
 
+/**
+ * The file that names the Node.js a repository runs, at its root: read by the set's workflow (actions/setup-node's
+ * `node-version-file`), by a version manager on a developer's machine (fnm, nvm), and by the repository's own CI, so
+ * that all of them run the same. create-docs writes it, naming NODE_MAJOR, where the repository has none.
+ */
+export const NODE_VERSION_FILE = '.nvmrc';
+
+/** The Node.js major version a repository's `.nvmrc` names, where create-docs writes one. */
+export const NODE_MAJOR = '24';
+
 /** Where the toolchain image holds the site template and Mondarth's plugins, as a set's myst.yml names them. */
 export const IMAGE_TEMPLATE = '/opt/mondarth/theme';
 export const IMAGE_PLUGINS = '/opt/mondarth/plugins/mondarth.mjs';
@@ -247,7 +257,7 @@ function setupSteps({ ref }: { ref: boolean }): string {
       - uses: ${ACTIONS.pnpm}
       - uses: ${ACTIONS.node}
         with:
-          node-version: 24
+          node-version-file: ${NODE_VERSION_FILE}
           cache: pnpm
       - name: Install the dependencies, create-docs with them
         run: pnpm install --frozen-lockfile`;
