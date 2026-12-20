@@ -19,12 +19,17 @@ nothing, and takes the defaults; `--help` lists the options.
 | `<dir>/mondarth-docs.json`, the set's manifest | the set's: written once |
 | `<dir>/myst.yml`: its title, its contents (`project.toc`), the image's template and Mondarth's plugins | the set's: written once |
 | `<dir>/index.md`, the first page | the set's: written once |
+| `.nvmrc`, at the repository's root: the Node.js the set's workflow runs (Node.js 24) | the repository's: written only where it has none |
 | `<dir>/compose.yaml`: the toolchain image, `ghcr.io/mondarth/myst:0` | generated |
 | `<dir>/.gitignore`: the build | generated |
 | `.github/workflows/docs-<product>-<set>.yml` | generated |
 | `package.json` scripts: `docs:<name>:dev`, `docs:<name>:build`, `docs:<name>:check` | generated |
 | `package.json` devDependency: `@mondarth/create-docs` | added once |
 | `<dir>/.create-docs-lock.json`: what it wrote, and how the set is laid out | create-docs' own |
+
+The set's workflow sets up Node.js from the repository's `.nvmrc` (`actions/setup-node`'s `node-version-file`), as its
+other CI does, and as a version manager does on a developer's machine (fnm, nvm): one file names the Node.js every one
+of them runs, so that moving to another is a change to it alone.
 
 The scripts' name is the set's, unless another set's scripts have it, when it is the product's and the set's
 (`docs:aide-extension:build`); `--name` chooses it.

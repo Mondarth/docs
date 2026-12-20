@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { LOCK, PACKAGE, type Report, scaffold } from '../src/scaffold.js';
-import { IMAGE_PLUGINS, IMAGE_TEMPLATE } from '../src/templates.js';
+import { IMAGE_PLUGINS, IMAGE_TEMPLATE, NODE_MAJOR } from '../src/templates.js';
 import { INTERNAL, PUBLIC, layoutOf, packageJsonOf, read, repository } from './fixtures.js';
 
 const outcomes = (reports: Report[]): Record<string, string> =>
@@ -24,6 +24,7 @@ describe('writing a set', () => {
       'packages/extension/docs/mondarth-docs.json': 'created',
       'packages/extension/docs/myst.yml': 'created',
       'packages/extension/docs/index.md': 'created',
+      '.nvmrc': 'created',
       'packages/extension/docs/.gitignore': 'created',
       'packages/extension/docs/compose.yaml': 'created',
       '.github/workflows/docs-emma-extension.yml': 'created',
@@ -33,6 +34,8 @@ describe('writing a set', () => {
       [`package.json#devDependencies.${PACKAGE}`]: 'created',
     });
     expect(JSON.parse(await read(root, 'packages/extension/docs/mondarth-docs.json'))).toEqual(PUBLIC);
+    // The Node.js the workflow runs, which the repository had not named.
+    expect(await read(root, '.nvmrc')).toBe(`${NODE_MAJOR}\n`);
     const config = await read(root, 'packages/extension/docs/myst.yml');
     // The toolchain image's template and Mondarth's plugins, which its build needs; the first page, its contents.
     expect(config).toContain(`template: ${IMAGE_TEMPLATE}`);
@@ -51,6 +54,19 @@ describe('writing a set', () => {
     expect(packageJson.scripts['docs:extension:check']).toBe('create-docs check --dir packages/extension/docs');
     expect(packageJson.devDependencies?.[PACKAGE]).toBe('^0.1.0');
     expect(await read(root, `packages/extension/docs/${LOCK}`)).toContain('"tagPrefix": "@mondarth/emma-extension-v"');
+  });
+
+  it("keeps the repository's own .nvmrc, whatever Node.js it names", async () => {
+    const root = await repository();
+    await writeFile(join(root, '.nvmrc'), '26\n');
+    const reports = await scaffold({
+      root,
+      layout: layoutOf(PUBLIC, 'packages/extension/docs'),
+      force: true,
+      toolVersion: '0.1.0',
+    });
+    expect(outcomes(reports)['.nvmrc']).toBe('kept');
+    expect(await read(root, '.nvmrc')).toBe('26\n');
   });
 
   it('keeps a second set beside the first, each with its own scripts and workflow', async () => {
