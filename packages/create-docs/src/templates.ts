@@ -20,7 +20,7 @@ export const TOOLCHAIN_IMAGE = 'ghcr.io/mondarth/myst:0';
 export const NODE_VERSION_FILE = '.nvmrc';
 
 /** The Node.js major version a repository's `.nvmrc` names, where create-docs writes one. */
-export const NODE_MAJOR = '24';
+export const NODE_MAJOR = '26';
 
 /** Where the toolchain image holds the site template and Mondarth's plugins, as a set's myst.yml names them. */
 export const IMAGE_TEMPLATE = '/opt/mondarth/theme';

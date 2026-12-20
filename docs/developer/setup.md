@@ -1,7 +1,11 @@
 # Setting up
 
-You need Node.js 24 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host: the
+You need Node.js 26 or later, [pnpm](https://pnpm.io) 12 and Docker. Python is never installed on the host: the
 documentation builds in a container.
+
+:::{note}
+Mondarth generally stays on the latest LTS release of Node.js, where practicable, its published packages included. The version a repository runs is in its `.nvmrc`, which CI reads and which a version manager such as fnm or nvm picks up.
+:::
 
 ```shell
 pnpm install          # also installs the git hooks

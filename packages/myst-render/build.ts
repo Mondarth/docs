@@ -31,7 +31,7 @@ await build({
     cssCodeSplit: false,
     outDir: dist,
     emptyOutDir: false,
-    target: 'node24',
+    target: 'node26',
     rolldownOptions: {
       input: join(root, 'src', 'index.ts'),
       external: [...builtinModules, ...builtinModules.map(name => `node:${name}`)],

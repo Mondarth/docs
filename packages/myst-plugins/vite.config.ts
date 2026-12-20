@@ -8,7 +8,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    target: 'node24',
+    target: 'node26',
     lib: { entry: 'src/index.ts', formats: ['es'], fileName: () => 'mondarth.mjs' },
     rolldownOptions: { external: [/^node:/] },
   },

@@ -13,7 +13,7 @@ export default defineConfig({
     ssr: true,
     outDir: 'build',
     emptyOutDir: false,
-    target: 'node24',
+    target: 'node26',
     sourcemap: true,
     rolldownOptions: {
       input: { 'render-worker': 'src/render-worker.ts', rerender: 'src/rerender.ts' },

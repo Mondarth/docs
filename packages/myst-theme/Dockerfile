@@ -17,10 +17,11 @@ RUN bun install --frozen-lockfile \
     && test -s packages/mystmd/dist/myst.cjs
 
 # The renderer, the plugins and the template: JavaScript and CSS, built on the builder's own platform too.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /repo
-RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+# pnpm, the version package.json's packageManager names, installed with npm (Node.js no longer ships corepack).
+RUN npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY packages/myst-render/package.json packages/myst-render/
 COPY packages/myst-plugins/package.json packages/myst-plugins/
 COPY packages/myst-theme/package.json packages/myst-theme/
@@ -31,7 +32,7 @@ COPY packages/myst-plugins packages/myst-plugins
 COPY packages/myst-theme packages/myst-theme
 RUN pnpm --filter @mondarth/myst-render --filter @mondarth/myst-plugins build
 
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # mystmd.
 COPY --from=mystmd /mystmd/packages/mystmd/dist/myst.cjs /opt/mondarth/mystmd/myst.cjs
