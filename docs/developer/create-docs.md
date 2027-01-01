@@ -146,7 +146,15 @@ Publishing needs one thing only the repository's maintainer can do, which create
   `MONDARTH_DOCS_KEY_<PRODUCT>_<SET>`, such as `MONDARTH_DOCS_KEY_EMMA_EXTENSION` (`gh secret set
   MONDARTH_DOCS_KEY_EMMA_EXTENSION`). Each key may publish its own set alone, so a repository with several public sets,
   such as EMMA's extension and module, keeps a key for each; its workflow gives `create-docs publish` its own, as the
-  environment variable `MONDARTH_DOCS_KEY`.
+  environment variable `MONDARTH_DOCS_KEY`. An administrator of docs.mondarth.com makes the key, in the site's
+  container ([](deploy.md)), and it is shown once, so it goes straight into the secret:
+
+  ```shell
+  # On the docs.mondarth.com server, in the site's deployment folder
+  docker compose exec site node build/keys.js create emma/extension --title "EMMA browser extension" --product-title EMMA
+  # In the set's repository: paste the key when asked
+  gh secret set MONDARTH_DOCS_KEY_EMMA_EXTENSION
+  ```
 - **An internal set:** Settings > Pages > Source: **GitHub Actions**, and the `github-pages` environment open to the
   branch that publishes it (Settings > Environments > github-pages > Deployment branches and tags): turning Pages on
   allows the default branch alone.

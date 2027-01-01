@@ -62,6 +62,14 @@ docker compose exec site node build/keys.js list
 docker compose exec site node build/keys.js revoke <prefix>
 ```
 
+- **`create`** makes the set, and its product, if they are new. A new set needs its title (`--title`). A new product
+  takes its title from `--product-title`, or its name without one. `--note` records why the key was made, which `list`
+  shows.
+- **The key**, `mdk_<prefix>_<secret>`, is shown this once: the site keeps only its hash. Put it straight into the
+  set's repository, where `gh secret set MONDARTH_DOCS_KEY_EMMA_EXTENSION` asks for it. A lost key can't be shown
+  again: make another, and revoke the old one by its prefix.
+- **`list`** shows each key's prefix, set, date and state, for one set if named (`list emma/extension`).
+
 ## Its releases
 
 The site is released as `@mondarth/docs-site-v<version>`, and its image is pushed to `ghcr.io/mondarth/docs-site` as
